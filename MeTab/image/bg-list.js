@@ -12,6 +12,8 @@ window.addEventListener("DOMContentLoaded", () => {
         MeTab 壁纸库
       </a>
 
+      <div class="bg-dropdown-divider"></div>
+
       <div data-bg="image/MeTab-晴天.png">
         MeTab•晴天
       </div>
@@ -59,8 +61,12 @@ window.addEventListener("DOMContentLoaded", () => {
        金克斯•动态      </div>
 
       <div data-action="custom-wallpaper">
-      自定义壁纸…
+      ·自定义壁纸·
       </div>
+
+      <a href="profile.html" target="_blank">
+        关于 MeTab
+      </a>
 
     </div>
 
