@@ -1,7 +1,4 @@
-/* =====================================================
-   MeTab 自定义设置
-   功能：自定义壁纸、快捷入口编辑
-===================================================== */
+/* =====MeTab 自定义设置==== */
 
 (() => {
   'use strict';
@@ -247,7 +244,16 @@ function openDialog(dialog) {
   }
 
   dialog.classList.remove('is-closing');
+
+  // 显示弹窗
   dialog.hidden = false;
+
+  // 重置动画，确保每次打开都能重新播放
+  dialog.classList.remove('is-opening');
+
+  void dialog.offsetWidth;
+
+  dialog.classList.add('is-opening');
 }
 
 function closeDialog(dialog) {
@@ -597,6 +603,653 @@ function closeDialog(dialog) {
       }
     });
   }
+
+  // ===== 自定义搜索引擎管理 =====
+
+  const SEARCH_ENGINE_STORAGE = 'metab_custom_search_engines';
+  let editingSearchEngineId = null;
+
+  function readCustomSearchEngines() {
+    try {
+      const data = JSON.parse(
+        localStorage.getItem(SEARCH_ENGINE_STORAGE) || '[]'
+      );
+
+      return Array.isArray(data) ? data.filter(engine => {
+        return engine &&
+          typeof engine.id === 'string' &&
+          typeof engine.name === 'string' &&
+          typeof engine.url === 'string';
+      }) : [];
+    } catch (error) {
+      console.warn('MeTab：读取自定义搜索引擎失败。', error);
+      return [];
+    }
+  }
+
+  function saveCustomSearchEngines(engines) {
+    localStorage.setItem(
+      SEARCH_ENGINE_STORAGE,
+      JSON.stringify(engines)
+    );
+  }
+
+  function notifySearchEnginesChanged() {
+    window.dispatchEvent(
+      new CustomEvent('metab-search-engines-changed')
+    );
+  }
+
+/* ===== 搜索引擎弹窗尺寸过渡 ===== */
+
+function animateSearchEnginePanel(dialog, callback) {
+  var panel = dialog.querySelector('.metab-search-engine-panel');
+
+  if (!panel) {
+    callback();
+    return;
+  }
+
+  // 清除上一次未完成的动画
+  if (panel._metabHeightTimer) {
+    clearTimeout(panel._metabHeightTimer);
+    panel._metabHeightTimer = null;
+  }
+
+  if (panel._metabHeightEndHandler) {
+    panel.removeEventListener(
+      'transitionend',
+      panel._metabHeightEndHandler
+    );
+    panel._metabHeightEndHandler = null;
+  }
+
+  // 统一使用 border-box，避免高度计算不一致
+  panel.style.boxSizing = 'border-box';
+
+  // 获取当前实际显示高度
+  var startHeight = panel.getBoundingClientRect().height;
+
+  // 暂停过渡并锁定当前高度
+  panel.style.transition = 'none';
+  panel.style.height = startHeight + 'px';
+  panel.style.overflow = 'hidden';
+
+  // 切换界面内容
+  callback();
+
+  // 隐藏面板，仅用于测量目标高度
+  panel.style.visibility = 'hidden';
+  panel.style.height = 'auto';
+
+  // 获取受 max-height 限制后的实际目标高度
+  var endHeight = panel.getBoundingClientRect().height;
+
+  // 恢复起始高度
+  panel.style.height = startHeight + 'px';
+  panel.style.visibility = '';
+
+  // 强制浏览器完成布局
+  panel.offsetHeight;
+
+  // 高度没有变化时直接恢复
+  if (Math.abs(endHeight - startHeight) < 1) {
+    panel.style.height = '';
+    panel.style.transition = '';
+    panel.style.overflow = '';
+    panel.style.boxSizing = '';
+    return;
+  }
+
+  // 动画结束后的清理
+  function finishAnimation() {
+    if (panel._metabHeightTimer) {
+      clearTimeout(panel._metabHeightTimer);
+      panel._metabHeightTimer = null;
+    }
+
+    panel.removeEventListener(
+      'transitionend',
+      onTransitionEnd
+    );
+
+    panel._metabHeightEndHandler = null;
+
+    // 先关闭过渡，再恢复自动高度
+    panel.style.transition = 'none';
+    panel.style.height = '';
+    panel.style.overflow = '';
+    panel.style.boxSizing = '';
+
+    panel.offsetHeight;
+
+    panel.style.transition = '';
+  }
+
+  // 监听高度过渡结束
+  function onTransitionEnd(event) {
+    if (
+      event.target !== panel ||
+      event.propertyName !== 'height'
+    ) {
+      return;
+    }
+
+    finishAnimation();
+  }
+
+  panel._metabHeightEndHandler = onTransitionEnd;
+
+  panel.addEventListener(
+    'transitionend',
+    onTransitionEnd
+  );
+
+  // 开始动画
+  panel.style.transition = 'height 0.28s ease';
+
+  requestAnimationFrame(function () {
+    panel.style.height = endHeight + 'px';
+  });
+
+  // 备用清理
+  panel._metabHeightTimer = setTimeout(function () {
+    finishAnimation();
+  }, 400);
+}
+
+// ===== 自定义删除确认弹窗 =====
+
+function showDeleteConfirm(name, onConfirm) {
+  let dialog = document.getElementById('metabDeleteConfirmDialog');
+
+  if (!dialog) {
+    dialog = document.createElement('div');
+    dialog.id = 'metabDeleteConfirmDialog';
+    dialog.className = 'metab-custom-dialog';
+    dialog.hidden = true;
+
+    dialog.innerHTML = `
+      <section class="metab-custom-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="metabDeleteConfirmTitle">
+
+        <h3 id="metabDeleteConfirmTitle">确认删除</h3>
+
+        <p class="metab-custom-hint" id="metabDeleteConfirmMessage"></p>
+
+        <div class="metab-custom-actions">
+          <button type="button" data-delete-cancel>取消</button>
+          <button type="button" data-delete-confirm>确认删除</button>
+        </div>
+      </section>
+    `;
+
+    document.body.appendChild(dialog);
+
+    const cancelButton = dialog.querySelector('[data-delete-cancel]');
+    const confirmButton = dialog.querySelector('[data-delete-confirm]');
+
+    cancelButton.addEventListener('click', () => {
+      closeDialog(dialog);
+    });
+
+    confirmButton.addEventListener('click', () => {
+      const callback = dialog._onConfirm;
+      dialog._onConfirm = null;
+
+      closeDialog(dialog);
+
+      if (typeof callback === 'function') {
+        callback();
+      }
+    });
+
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) {
+        dialog._onConfirm = null;
+        closeDialog(dialog);
+      }
+    });
+  }
+
+  dialog.querySelector('#metabDeleteConfirmMessage').textContent =
+    '确定删除搜索引擎“' + name + '”吗？此操作无法撤销。';
+
+  dialog._onConfirm = onConfirm;
+
+// 使用统一的弹窗进入动画
+openDialog(dialog);
+}
+
+  function createSearchEngineDialog() {
+    if (document.getElementById('metabSearchEngineDialog')) return;
+
+    const dialog = document.createElement('div');
+    dialog.id = 'metabSearchEngineDialog';
+    dialog.className = 'metab-custom-dialog';
+    dialog.hidden = true;
+
+    dialog.innerHTML = `
+      <section class="metab-custom-panel metab-search-engine-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="metabSearchEngineTitle">
+
+        <div id="metabSearchEngineManager">
+          <h3 id="metabSearchEngineTitle">自定义搜索引擎</h3>
+          <p class="metab-custom-hint">
+            管理搜索引擎。添加后会自动出现在搜索引擎菜单中。
+          </p>
+          <div id="metabSearchEngineList" class="metab-search-engine-list"></div>
+
+          <div class="metab-custom-actions">
+            <button type="button" data-search-engine-close>关闭</button>
+            <button type="button" data-search-engine-add>添加搜索引擎</button>
+          </div>
+        </div>
+
+        <div id="metabSearchEngineEditor" hidden>
+          <h3 id="metabSearchEngineEditorTitle">添加搜索引擎</h3>
+
+          <label for="metabSearchEngineName">搜索引擎名称</label>
+          <input
+            id="metabSearchEngineName"
+            type="text"
+            maxlength="30"
+            placeholder="例如：必应"
+            autocomplete="off"
+          >
+
+          <label for="metabSearchEngineURL">搜索 URL 模板</label>
+          <input
+            id="metabSearchEngineURL"
+            type="url"
+            placeholder="https://www.bing.com/search?q="
+            autocomplete="url"
+          >
+
+          <p class="metab-custom-hint">
+            填写搜索地址，例如 https://www.bing.com/search?q= 。
+            保存后，会自动将搜索关键词添加到地址末尾，无需填写占位符。
+          </p>
+
+          <label for="metabSearchEngineIcon">图标 URL（选填）</label>
+          <input
+            id="metabSearchEngineIcon"
+            type="url"
+            placeholder="https://example.com/favicon.ico"
+            autocomplete="url"
+          >
+
+          <div class="metab-custom-actions">
+            <button type="button" data-search-engine-back>返回</button>
+            <button type="button" data-search-engine-save>保存</button>
+          </div>
+        </div>
+      </section>
+    `;
+
+    document.body.appendChild(dialog);
+
+    const manager = dialog.querySelector('#metabSearchEngineManager');
+    const editor = dialog.querySelector('#metabSearchEngineEditor');
+    const nameInput = dialog.querySelector('#metabSearchEngineName');
+    const urlInput = dialog.querySelector('#metabSearchEngineURL');
+    const iconInput = dialog.querySelector('#metabSearchEngineIcon');
+
+    // 让搜索引擎管理界面沿用 MeTab 自定义设置的弹窗样式
+    if (!document.getElementById('metabSearchEngineStyle')) {
+      const style = document.createElement('style');
+      style.id = 'metabSearchEngineStyle';
+      style.textContent = `
+
+/* ===== 删除确认弹窗动画 ===== */
+
+#metabDeleteConfirmDialog.is-opening .metab-custom-panel {
+  animation: metabDeleteDialogIn 0.25s ease-out both;
+}
+
+#metabDeleteConfirmDialog.is-closing .metab-custom-panel {
+  animation: metabDeleteDialogOut 0.2s ease-in both;
+}
+
+@keyframes metabDeleteDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes metabDeleteDialogOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+/* 删除确认按钮：红色 */
+#metabDeleteConfirmDialog [data-delete-confirm] {
+  background: #e53935 !important;
+  color: #fff !important;
+  border: 1px solid #e53935 !important;
+}
+
+#metabDeleteConfirmDialog [data-delete-confirm]:hover {
+  background: #c62828 !important;
+  border-color: #c62828 !important;
+}
+
+/* 自定义弹窗主体进入动画 */
+.metab-custom-dialog.is-opening .metab-custom-panel {
+  animation: metabCustomDialogIn 0.25s ease-out both;
+}
+
+@keyframes metabCustomDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+        .metab-search-engine-panel {
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 32px));
+  max-height: min(82vh, 680px);
+  overflow: auto;
+}
+.metab-search-engine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 16px 0;
+
+  /* 最多显示 4 条记录 */
+  max-height: 259px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.metab-search-engine-row {
+  box-sizing: border-box;
+  height: 58px;
+  min-height: 58px;
+  flex-shrink: 0;
+}
+/* ===== 自定义搜索引擎列表滚动条 ===== */
+
+.metab-search-engine-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* Chromium / Safari 滚动条 */
+
+.metab-search-engine-list::-webkit-scrollbar {
+  width: 2px;
+}
+
+.metab-search-engine-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.metab-search-engine-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.metab-search-engine-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+        .metab-search-engine-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.06)}
+        .metab-search-engine-row-name{min-width:0;overflow-wrap:anywhere;font-size:14px}
+        .metab-search-engine-row-actions{display:flex;flex-shrink:0;gap:7px;align-items:center}
+        .metab-search-engine-row-actions button{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:66px!important;min-height:34px!important;padding:7px 10px!important;border:1px solid transparent!important;border-radius:8px!important;color:#fff!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer!important;position:relative!important;z-index:2!important}
+        .metab-search-engine-row-actions button svg{display:block!important;width:15px!important;height:15px!important;min-width:15px!important;flex:0 0 15px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+        .metab-search-engine-row-actions [data-engine-edit]{display:inline-flex!important;color:#fff!important;background:#239653!important;border-color:#187a40!important}
+        .metab-search-engine-row-actions [data-engine-delete]{display:inline-flex!important;color:#fff!important;background:#BE2D3C!important;border-color:#9f1f2d!important}
+        #metabSearchEngineManager .metab-search-engine-row-actions{display:flex!important;flex-shrink:0!important;gap:7px!important;align-items:center!important;visibility:visible!important;opacity:1!important}
+        .metab-search-engine-row-actions button:hover{filter:brightness(1.15)}
+        .metab-search-engine-empty{padding:18px 10px;text-align:center;opacity:.7;font-size:13px}
+        #metabSearchEngineEditor label{display:block;margin:13px 0 6px}
+        #metabSearchEngineEditor input{box-sizing:border-box;width:100%;max-width:100%}
+        #metabSearchEngineEditor .metab-custom-hint{font-size:12px;line-height:1.6;opacity:.72}
+      `;
+      document.head.appendChild(style);
+    }
+
+    dialog.querySelector('[data-search-engine-close]')
+      .addEventListener('click', () => closeDialog(dialog));
+
+    dialog.querySelector('[data-search-engine-add]')
+      .addEventListener('click', () => {
+        openSearchEngineEditor(null);
+      });
+
+    dialog.querySelector('[data-search-engine-back]')
+      .addEventListener('click', () => {
+        animateSearchEnginePanel(dialog, function () {
+          editor.hidden = true;
+          manager.hidden = false;
+          clearDialogError(dialog);
+          renderSearchEngineSettings();
+        });
+      });
+
+    dialog.querySelector('[data-search-engine-save]')
+      .addEventListener('click', () => {
+        const name = nameInput.value.trim();
+        const url = urlInput.value.trim();
+        const icon = iconInput.value.trim();
+
+        clearDialogError(dialog);
+
+        if (!name) {
+          showDialogError(dialog, '请输入搜索引擎名称。');
+          nameInput.focus();
+          return;
+        }
+
+        if (!/^https?:\/\/\S+$/i.test(url)) {
+          showDialogError(
+            dialog,
+            '请输入有效的 HTTP 或 HTTPS 搜索地址。'
+          );
+          urlInput.focus();
+          return;
+        }
+
+        if (icon && !/^https?:\/\/\S+$/i.test(icon)) {
+          showDialogError(dialog, '图标 URL 必须以 http:// 或 https:// 开头。');
+          iconInput.focus();
+          return;
+        }
+
+        const engines = readCustomSearchEngines();
+        const config = {
+          id: editingSearchEngineId || (
+            String(Date.now()) + String(Math.floor(Math.random() * 10000))
+          ),
+          name,
+          url,
+          icon
+        };
+
+        const index = engines.findIndex(item => item.id === editingSearchEngineId);
+
+        if (index >= 0) {
+          engines[index] = config;
+        } else {
+          engines.push(config);
+        }
+
+        try {
+          saveCustomSearchEngines(engines);
+          notifySearchEnginesChanged();
+
+          animateSearchEnginePanel(dialog, function () {
+            editor.hidden = true;
+            manager.hidden = false;
+            clearDialogError(dialog);
+            renderSearchEngineSettings();
+          });
+
+          MeTabToast.show(
+            index >= 0 ? '搜索引擎已更新。' : '搜索引擎已添加，并已加入搜索菜单。',
+            'success'
+          );
+        } catch (error) {
+          console.error('MeTab：保存自定义搜索引擎失败。', error);
+          showDialogError(dialog, '保存失败，请检查浏览器本地存储空间。');
+        }
+      });
+
+    // 点击弹窗遮罩关闭
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+  }
+
+  function openSearchEngineEditor(engine) {
+    const dialog = document.getElementById('metabSearchEngineDialog');
+    if (!dialog) return;
+
+    const manager = dialog.querySelector('#metabSearchEngineManager');
+    const editor = dialog.querySelector('#metabSearchEngineEditor');
+
+    editingSearchEngineId = engine ? engine.id : null;
+
+    dialog.querySelector('#metabSearchEngineEditorTitle').textContent =
+      engine ? '编辑搜索引擎' : '添加搜索引擎';
+
+    dialog.querySelector('#metabSearchEngineName').value =
+      engine ? engine.name : '';
+
+    dialog.querySelector('#metabSearchEngineURL').value =
+      engine ? engine.url : '';
+
+    dialog.querySelector('#metabSearchEngineIcon').value =
+      engine ? (engine.icon || '') : '';
+
+    clearDialogError(dialog);
+animateSearchEnginePanel(dialog, function () {
+  manager.hidden = true;
+  editor.hidden = false;
+});
+    dialog.querySelector('#metabSearchEngineName').focus();
+  }
+
+  function renderSearchEngineSettings() {
+    const list = document.getElementById('metabSearchEngineList');
+    if (!list) return;
+
+    list.innerHTML = '';
+
+    const engines = readCustomSearchEngines();
+
+    if (!engines.length) {
+      const empty = document.createElement('div');
+      empty.className = 'metab-search-engine-empty';
+      empty.textContent = '暂未添加自定义搜索引擎。';
+      list.appendChild(empty);
+      return;
+    }
+
+    engines.forEach(engine => {
+      const row = document.createElement('div');
+      row.className = 'metab-search-engine-row';
+
+      const name = document.createElement('span');
+      name.className = 'metab-search-engine-row-name';
+      name.textContent = engine.name;
+
+      const actions = document.createElement('div');
+      actions.className = 'metab-search-engine-row-actions';
+
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.setAttribute('data-engine-edit', 'true');
+      edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>编辑</span>';
+      edit.addEventListener('click', () => {
+        openSearchEngineEditor(engine);
+      });
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.setAttribute('data-engine-delete', 'true');
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg><span>删除</span>';
+remove.addEventListener('click', () => {
+  showDeleteConfirm(engine.name, () => {
+    const updated = readCustomSearchEngines().filter(
+      item => item.id !== engine.id
+    );
+
+    try {
+      saveCustomSearchEngines(updated);
+      notifySearchEnginesChanged();
+      renderSearchEngineSettings();
+
+      MeTabToast.show('自定义搜索引擎已删除。', 'success');
+    } catch (error) {
+      console.error('MeTab：删除自定义搜索引擎失败。', error);
+
+      MeTabToast.show('删除失败，请检查浏览器本地存储空间。', 'error');
+    }
+  });
+});
+      actions.appendChild(edit);
+      actions.appendChild(remove);
+      row.appendChild(name);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  // 搜索引擎菜单中的入口由 script.js 生成，点击后通知本模块打开管理弹窗
+  document.addEventListener('click', event => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+
+    const button = target.closest(
+      '#engineDropdown [data-action="custom-search-engine"]'
+    );
+
+    if (!button) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const dialog = document.getElementById('metabSearchEngineDialog');
+    if (!dialog) return;
+
+    const manager = dialog.querySelector('#metabSearchEngineManager');
+    const editor = dialog.querySelector('#metabSearchEngineEditor');
+
+    manager.hidden = false;
+    editor.hidden = true;
+    editingSearchEngineId = null;
+
+    renderSearchEngineSettings();
+    openDialog(dialog);
+  }, true);
 
   // ===== 快捷入口默认配置 =====
 
@@ -1211,6 +1864,7 @@ if (name) {
     captureDefaultShortcuts();
 
     createWallpaperDialog();
+    createSearchEngineDialog();
     createShortcutDialog();
 
     setupShortcutEditing();

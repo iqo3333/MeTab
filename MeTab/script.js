@@ -132,6 +132,7 @@ const engineDropdown = document.getElementById("engineDropdown");
 const engineSelect = document.getElementById("engineSelect");
 const engineIcon = document.getElementById("engineIcon");
 let currentEngine = "Bing";
+
 const engineMap = {
   Bing: "https://www.bing.com/search?q=",
   Google: "https://www.google.com/search?q=",
@@ -141,31 +142,208 @@ const engineMap = {
   Yandex: "https://www.yandex.com/search?text="
 };
 
-window.addEventListener("DOMContentLoaded", () => {
-  engineDropdown.classList.remove("show");
-  const savedEngine = localStorage.getItem("preferredEngine");
-  if(savedEngine && engineMap[savedEngine]){
-    currentEngine = savedEngine;
-    const icon = document.querySelector(`[data-engine="${savedEngine}"]`);
-    if(icon) engineIcon.src = icon.dataset.icon;
-  }
-});
+const CUSTOM_ENGINE_KEY = "metab_custom_search_engines";
+let customEngines = [];
+// 无自定义图标时使用统一的 SVG 放大镜，不回退到 Bing 图标
+const fallbackEngineIcon = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E";
 
-engineSelect.addEventListener("click", e => {
-  e.stopPropagation();
-  engineDropdown.classList.toggle("show");
-});
-document.addEventListener("click", e => {
-  if(!engineSelect.contains(e.target)) engineDropdown.classList.remove("show");
-});
-document.querySelectorAll("#engineDropdown div").forEach(item => {
-  item.addEventListener("click", () => {
-    currentEngine = item.dataset.engine;
-    engineIcon.src = item.dataset.icon;
+function loadCustomEngines() {
+  try {
+    const saved = localStorage.getItem(CUSTOM_ENGINE_KEY);
+    const parsed = saved ? JSON.parse(saved) : [];
+    customEngines = Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.warn("[MeTab] 自定义搜索引擎读取失败：", error);
+    customEngines = [];
+  }
+
+  Object.keys(engineMap).forEach(function (key) {
+    if (key.indexOf("custom_") === 0) delete engineMap[key];
+  });
+
+  customEngines.forEach(function (item) {
+    if (item && item.id && item.url) {
+      engineMap["custom_" + item.id] = item.url;
+    }
+  });
+}
+
+function setCurrentEngineIcon(iconUrl) {
+  if (!engineIcon) return;
+
+  engineIcon.src = iconUrl || fallbackEngineIcon;
+}
+
+function getCustomEngineManagerEntry() {
+  if (!engineDropdown) return null;
+
+  let entry = engineDropdown.querySelector(
+    '[data-action="custom-search-engine"]'
+  );
+
+  if (!entry) {
+    entry = document.createElement("div");
+    entry.dataset.action = "custom-search-engine";
+    entry.textContent = "自定义搜索引擎…";
+    engineDropdown.appendChild(entry);
+  }
+
+  return entry;
+}
+
+function renderCustomEngines() {
+  if (!engineDropdown) return;
+
+  engineDropdown.querySelectorAll(".custom-engine-item").forEach(function (item) {
+    item.remove();
+  });
+
+  const managerEntry = getCustomEngineManagerEntry();
+
+  customEngines.forEach(function (engine) {
+    if (!engine || !engine.id || !engine.name || !engine.url) return;
+
+    const item = document.createElement("div");
+    item.className = "custom-engine-item";
+    item.dataset.engine = "custom_" + engine.id;
+
+    // 保留图标地址，供搜索框左侧图标使用
+    item.dataset.icon = engine.icon || "";
+
+    // 菜单只显示搜索引擎名称
+    const name = document.createElement("span");
+    name.className = "custom-engine-name";
+    name.textContent = engine.name;
+
+    item.appendChild(name);
+
+    engineDropdown.insertBefore(item, managerEntry);
+  });
+}
+
+function restorePreferredEngine() {
+  if (!engineDropdown) return;
+
+  const savedEngine = localStorage.getItem("preferredEngine");
+  if (!savedEngine) {
+    const selectedDefault = engineDropdown.querySelector(
+      '[data-engine="' + currentEngine + '"]'
+    );
+    setCurrentEngineIcon(selectedDefault ? selectedDefault.dataset.icon : "");
+    return;
+  }
+
+  const exists = !!engineMap[savedEngine];
+  if (!exists) {
+    currentEngine = "Bing";
+    localStorage.setItem("preferredEngine", currentEngine);
+    setCurrentEngineIcon(
+      engineDropdown.querySelector('[data-engine="Bing"]') ?
+        engineDropdown.querySelector('[data-engine="Bing"]').dataset.icon :
+        ""
+    );
+    return;
+  }
+
+  currentEngine = savedEngine;
+
+  const selected = engineDropdown.querySelector(
+    '[data-engine="' + savedEngine + '"]'
+  );
+
+  if (selected) setCurrentEngineIcon(selected.dataset.icon);
+}
+
+loadCustomEngines();
+renderCustomEngines();
+
+if (engineDropdown) {
+  // 所有菜单项统一使用事件委托，支持动态添加的自定义引擎
+  engineDropdown.addEventListener("click", function (event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const managerEntry = target.closest(
+      '[data-action="custom-search-engine"]'
+    );
+
+    if (managerEntry) {
+      event.preventDefault();
+      event.stopPropagation();
+      engineDropdown.classList.remove("show");
+      return;
+    }
+
+    const engineItem = target.closest("[data-engine]");
+    if (!engineItem || !engineDropdown.contains(engineItem)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    currentEngine = engineItem.dataset.engine;
+    setCurrentEngineIcon(engineItem.dataset.icon);
     engineDropdown.classList.remove("show");
     localStorage.setItem("preferredEngine", currentEngine);
   });
+}
+
+// custom-settings.js 保存、编辑或删除后通知这里重新渲染
+window.addEventListener("metab-search-engines-changed", function () {
+  const previousEngine = currentEngine;
+
+  loadCustomEngines();
+  renderCustomEngines();
+
+  if (!engineMap[previousEngine]) {
+    currentEngine = "Bing";
+    localStorage.setItem("preferredEngine", currentEngine);
+
+    const defaultItem = engineDropdown ?
+      engineDropdown.querySelector('[data-engine="Bing"]') : null;
+
+    setCurrentEngineIcon(defaultItem ? defaultItem.dataset.icon : "");
+  } else if (previousEngine.indexOf("custom_") === 0) {
+    const selected = engineDropdown ?
+      engineDropdown.querySelector('[data-engine="' + previousEngine + '"]') : null;
+
+    if (selected) setCurrentEngineIcon(selected.dataset.icon);
+  }
 });
+
+// 兼容其他标签页修改本地配置
+window.addEventListener("storage", function (event) {
+  if (event.key !== CUSTOM_ENGINE_KEY) return;
+
+  const previousEngine = currentEngine;
+  loadCustomEngines();
+  renderCustomEngines();
+
+  if (!engineMap[previousEngine]) {
+    currentEngine = "Bing";
+    localStorage.setItem("preferredEngine", currentEngine);
+    setCurrentEngineIcon("");
+  }
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", restorePreferredEngine, { once: true });
+} else {
+  restorePreferredEngine();
+}
+
+if (engineSelect && engineDropdown) {
+  engineSelect.addEventListener("click", function (event) {
+    event.stopPropagation();
+    engineDropdown.classList.toggle("show");
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!engineSelect.contains(event.target) &&
+        !engineDropdown.contains(event.target)) {
+      engineDropdown.classList.remove("show");
+    }
+  });
+}
 
 /* ===== 搜索跳转 ===== */
 function handleInput() {
@@ -225,9 +403,22 @@ function handleInput() {
   ) {
     finalURL = `http://${input}`;
   } else {
-    finalURL =
-      engineMap[currentEngine] +
-      encodeURIComponent(input);
+    if (currentEngine.indexOf("custom_") === 0) {
+      const customTemplate = engineMap[currentEngine];
+      if (!customTemplate) {
+        currentEngine = "Bing";
+        finalURL = engineMap.Bing + encodeURIComponent(input);
+      } else {
+        // 兼容旧版 {searchTerms} 模板；新配置只需填写搜索 URL 前缀，自动追加关键词。
+        finalURL = customTemplate.indexOf("{searchTerms}") !== -1
+          ? customTemplate.replace(/\{searchTerms\}/g, encodeURIComponent(input))
+          : customTemplate + encodeURIComponent(input);
+      }
+    } else {
+      finalURL =
+        engineMap[currentEngine] +
+        encodeURIComponent(input);
+    }
   }
 
   /* Windows 本地文件路径识别 */
@@ -312,14 +503,11 @@ engineBtn.addEventListener("click", (e)=>{
   else openEngine();
 });
 
-// 点击菜单项后触发关闭（保留你切换 engine 的逻辑）
-engineMenu.querySelectorAll("div").forEach(item=>{
-  item.addEventListener("click", (ev)=>{
-    // 先执行你需要的切换逻辑（例如更新图标/保存首选引擎）
-    // currentEngine = item.dataset.engine; ... (如果需要)
-    // 然后收起
+// 点击搜索引擎后收起菜单（自定义引擎也通过事件委托处理）
+engineMenu.addEventListener("click", function (ev) {
+  if (ev.target.closest("[data-engine]")) {
     closeEngine();
-  });
+  }
 });
 
 // 关键：监听 animationend，动画播放完成后清理类并允许下一次交互
@@ -648,27 +836,23 @@ function loadBackgroundResource(url, token, attempt) {
   }
 
 
-  /* ===== 视频背景 ===== */
+/* ===== 视频背景 ===== */
 
-  video.onerror = function () {
+video.onerror = function () {
 
-    if (token !== backgroundLoadToken) return;
+  if (token !== backgroundLoadToken) return;
 
-    handleBackgroundLoadFailure(url, token, attempt);
+  handleBackgroundLoadFailure(url, token, attempt);
 
-  };
+};
 
-  video.oncanplay = function () {
+video.oncanplay = function () {
 
-    if (token !== backgroundLoadToken) return;
+  if (token !== backgroundLoadToken) return;
 
-    backgroundLoadSuccess(token);
+  backgroundLoadSuccess(token);
 
-    console.log(
-      "[MeTab] 视频背景加载成功，第 " + attempt + " 次尝试"
-    );
-
-  };
+};
 
   // 设置加载超时
   backgroundLoadTimeout = setTimeout(function () {
@@ -1161,8 +1345,10 @@ noticeHide.addEventListener(
 
 });
 
+
 /* =====================================================
    搜索记录系统
+   功能：搜索记录、时间显示、时间检索
 ===================================================== */
 
 (function(){
@@ -1179,15 +1365,52 @@ noticeHide.addEventListener(
   const clearHistoryBtn =
     document.getElementById("clearHistory");
 
+const clearDialog =
+  document.getElementById("historyClearDialog");
+
+const cancelClearBtn =
+  document.getElementById("historyCancelClear");
+
+const confirmClearBtn =
+  document.getElementById("historyConfirmClear");
+
+const timeSearchToggle =
+  document.getElementById("historyTimeSearchToggle");
+
+const TIME_SEARCH_KEY =
+  "metab_history_time_search";
+
+// 默认开启，优先读取用户保存的设置
+let timeSearchEnabled =
+  localStorage.getItem(TIME_SEARCH_KEY) !== "false";
+
+if(timeSearchToggle){
+
+  timeSearchToggle.checked =
+    timeSearchEnabled;
+
+  timeSearchToggle.addEventListener("change", function(){
+
+    timeSearchEnabled = this.checked;
+
+    localStorage.setItem(
+      TIME_SEARCH_KEY,
+      String(timeSearchEnabled)
+    );
+
+    renderHistory(input.value);
+
+  });
+
+}
+
   if(
     !input ||
     !historyBox ||
     !historyList ||
     !clearHistoryBtn
   ){
-
     return;
-
   }
 
 
@@ -1204,7 +1427,32 @@ noticeHide.addEventListener(
 
   /* ===== 最大记录数量 ===== */
 
-  const MAX_HISTORY = 15;
+  const MAX_HISTORY = 100;
+
+
+  /* ===== 时间格式化 ===== */
+
+  function formatHistoryTime(timestamp){
+
+    if(!timestamp) return "";
+
+    const date = new Date(timestamp);
+
+    if(isNaN(date.getTime())) return "";
+
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+
+    const hour =
+      String(date.getHours()).padStart(2, "0");
+
+    const minute =
+      String(date.getMinutes()).padStart(2, "0");
+
+    return `${year}年${month}月${day}日 ${hour}:${minute}`;
+
+  }
 
 
   /* ===== 获取历史记录 ===== */
@@ -1219,9 +1467,26 @@ noticeHide.addEventListener(
       const history =
         data ? JSON.parse(data) : [];
 
-      return Array.isArray(history)
-        ? history
-        : [];
+      if(!Array.isArray(history)) return [];
+
+      // 兼容旧版字符串记录
+      return history.map(item => {
+
+        if(typeof item === "string"){
+
+          return {
+            text: item,
+            time: null
+          };
+
+        }
+
+        return {
+          text: String(item.text || ""),
+          time: item.time || null
+        };
+
+      }).filter(item => item.text);
 
     }catch{
 
@@ -1237,11 +1502,8 @@ noticeHide.addEventListener(
   function saveHistory(history){
 
     localStorage.setItem(
-
       STORAGE_KEY,
-
       JSON.stringify(history)
-
     );
 
   }
@@ -1254,12 +1516,7 @@ noticeHide.addEventListener(
     const text =
       value.trim();
 
-    if(!text){
-
-      return;
-
-    }
-
+    if(!text) return;
 
     let history =
       getHistory();
@@ -1269,13 +1526,19 @@ noticeHide.addEventListener(
 
     history =
       history.filter(
-        item => item !== text
+        item => item.text !== text
       );
 
 
     /* 最新记录放在最前 */
 
-    history.unshift(text);
+    history.unshift({
+
+      text: text,
+
+      time: Date.now()
+
+    });
 
 
     /* 限制数量 */
@@ -1295,7 +1558,7 @@ noticeHide.addEventListener(
 
     const history =
       getHistory().filter(
-        item => item !== value
+        item => item.text !== value
       );
 
     saveHistory(history);
@@ -1328,15 +1591,29 @@ noticeHide.addEventListener(
       keyword.trim().toLowerCase();
 
 
-    const filtered =
-      text
+/* 根据开关决定是否同时检索时间 */
 
-        ? history.filter(
-            item =>
-              item.toLowerCase().includes(text)
-          )
+const filtered =
+  text
 
-        : history;
+    ? history.filter(item => {
+
+        const content =
+          item.text.toLowerCase();
+
+        const time =
+          timeSearchEnabled
+            ? formatHistoryTime(item.time).toLowerCase()
+            : "";
+
+        return (
+          content.includes(text) ||
+          time.includes(text)
+        );
+
+      })
+
+    : history;
 
 
     historyList.innerHTML = "";
@@ -1368,7 +1645,7 @@ noticeHide.addEventListener(
         "history-item";
 
 
-      /* 左侧文字 */
+      /* ===== 左侧文字 ===== */
 
       const textBox =
         document.createElement("div");
@@ -1391,12 +1668,33 @@ noticeHide.addEventListener(
         document.createElement("span");
 
       label.textContent =
-        item;
+        item.text;
 
 
       textBox.appendChild(icon);
 
       textBox.appendChild(label);
+
+
+      /* ===== 右侧操作区域 ===== */
+
+      const actions =
+        document.createElement("div");
+
+      actions.className =
+        "history-actions";
+
+
+      /* 记录时间 */
+
+      const time =
+        document.createElement("span");
+
+      time.className =
+        "history-time";
+
+      time.textContent =
+        formatHistoryTime(item.time);
 
 
       /* 删除按钮 */
@@ -1422,31 +1720,40 @@ noticeHide.addEventListener(
 
           e.stopPropagation();
 
-          deleteHistory(item);
+          deleteHistory(item.text);
 
         }
 
       );
 
 
- /* 点击记录 → 直接跳转 */
-row.addEventListener(
-  "click",
-  function(){
+      actions.appendChild(time);
 
-    input.value = item;
+      actions.appendChild(del);
 
-    historyBox.classList.remove("show");
 
-    handleInput();
+      /* ===== 点击记录 → 直接跳转 ===== */
 
-  }
-);
+      row.addEventListener(
+
+        "click",
+
+        function(){
+
+          input.value = item.text;
+
+          historyBox.classList.remove("show");
+
+          handleInput();
+
+        }
+
+      );
 
 
       row.appendChild(textBox);
 
-      row.appendChild(del);
+      row.appendChild(actions);
 
 
       historyList.appendChild(row);
@@ -1498,11 +1805,8 @@ row.addEventListener(
     function(e){
 
       if(
-
         !historyBox.contains(e.target) &&
-
         e.target !== input
-
       ){
 
         historyBox.classList.remove("show");
@@ -1514,20 +1818,62 @@ row.addEventListener(
   );
 
 
-  /* ===== 清空记录 ===== */
+/* ===== 清空记录确认弹窗 ===== */
 
-  clearHistoryBtn.addEventListener(
+clearHistoryBtn.addEventListener("click", function(){
+  clearDialog.classList.remove("is-closing");
+  clearDialog.hidden = false;
+});
 
-    "click",
+/* 关闭弹窗 */
 
-    function(){
+function closeClearDialog(){
 
-      clearHistory();
+  if(clearDialog.hidden || clearDialog.classList.contains("is-closing")){
+    return;
+  }
 
-    }
+  clearDialog.classList.add("is-closing");
 
-  );
+  setTimeout(function(){
 
+    clearDialog.hidden = true;
+    clearDialog.classList.remove("is-closing");
+
+  }, 200);
+}
+
+/* 取消按钮 */
+
+cancelClearBtn.addEventListener("click", function(){
+  closeClearDialog();
+});
+
+/* 点击遮罩关闭 */
+
+clearDialog.querySelector(".history-dialog-mask")
+  .addEventListener("click", function(){
+    closeClearDialog();
+  });
+
+/* 确认清空 */
+
+confirmClearBtn.addEventListener("click", function(){
+
+  clearHistory();
+  closeClearDialog();
+
+});
+
+/* ESC 关闭 */
+
+document.addEventListener("keydown", function(e){
+
+  if(e.key === "Escape" && !clearDialog.hidden){
+    closeClearDialog();
+  }
+
+});
 
   /* ===== 暴露给搜索函数 ===== */
 
@@ -1539,10 +1885,13 @@ row.addEventListener(
 
   renderHistory();
 
-/* 防止刷新页面时自动展开 */
-historyBox.classList.remove("show");
+  /* 防止刷新页面时自动展开 */
+
+  historyBox.classList.remove("show");
 
 })();
+
+
 
 /* ===== Edge 扩展兼容：HTML 事件绑定 ===== */
 
@@ -1574,7 +1923,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 (function () {
 
-  var CURRENT_VERSION = 'Ver.9.3.5';
+  var CURRENT_VERSION = 'Ver.9.4.0';
 
   var API_URL =
     'https://api.github.com/repos/iqo3333/MeTab/releases/latest';
@@ -1670,3 +2019,21 @@ if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
 });
 
 })();
+// ------------------ 爱心点击效果 ------------------
+const colors = ['#e25555', '#ff69b4', '#ff9933', '#66ccff', '#9933ff', '#ff3399'];
+
+// 点击时生成一个爱心
+document.addEventListener("click", function(e) {
+    createHeart(e.clientX, e.clientY);
+});
+
+function createHeart(x, y) {
+  const heart = document.createElement("div");
+  heart.className = "heart";
+  heart.innerText = "❤";
+  heart.style.left = x + "px";
+  heart.style.top = y + "px";
+  heart.style.color = colors[Math.floor(Math.random() * colors.length)];
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 1000);
+}

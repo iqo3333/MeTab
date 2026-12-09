@@ -44,12 +44,6 @@
         href="icons/favicon.png"
         type="image/png">
 
-  <!-- 默认背景预加载 -->
-  <link rel="preload"
-        as="image"
-        href="image/MeTab-晴天.png"
-        fetchpriority="high">
-
   <link rel="stylesheet"
         href="styles.css">
 
@@ -63,59 +57,38 @@
   <link rel="stylesheet" 
         href="anniversary/anniversary.css">
 
-  <!-- ===== 背景提前加载初始化 ===== -->
-  <script>
-  (function () {
-    var defaultBg = "image/MeTab-晴天.png";
-    var backgroundUrl = defaultBg;
-    var hasCustomBackground = false;
+<!-- ===== 背景提前加载初始化 ===== -->
+<script>
+(function () {
+  var defaultBg = "image/MeTab-晴天.png";
+  var backgroundUrl = defaultBg;
+  var hasCustomBackground = false;
 
-    try {
-      // 检查是否存在自定义背景
-      var config = JSON.parse(
-        localStorage.getItem("metab_custom_background") || "null"
-      );
+  try {
+    // 检查是否存在自定义背景
+    var config = JSON.parse(
+      localStorage.getItem("metab_custom_background") || "null"
+    );
 
-      hasCustomBackground = !!config;
+    hasCustomBackground = !!config;
 
-      // 优先读取上次保存的背景
-      var savedBg = localStorage.getItem("preferredBackground");
+    // 优先读取上次保存的背景
+    var savedBg = localStorage.getItem("preferredBackground");
 
-      if (savedBg) {
-        backgroundUrl = savedBg;
-      }
-
-    } catch (error) {
-      console.warn("[MeTab] 背景设置读取失败：", error);
+    if (savedBg) {
+      backgroundUrl = savedBg;
     }
 
-    // 保存初始化结果，供后续 JS 使用
-    window.__METAB_INITIAL_BACKGROUND_URL__ =
-      hasCustomBackground ? "" : backgroundUrl;
+  } catch (error) {
+    console.warn("[MeTab] 背景设置读取失败：", error);
+  }
 
-    // 自定义背景由 custom-settings.js 负责加载
-    if (hasCustomBackground) return;
+  // 保存初始化结果，供后续 JS 使用
+  window.__METAB_INITIAL_BACKGROUND_URL__ =
+    hasCustomBackground ? "" : backgroundUrl;
 
-    // 视频背景不使用图片预加载
-    if (/\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(backgroundUrl)) {
-      return;
-    }
-
-    // 提前请求图片背景
-    var preload = document.createElement("link");
-
-    preload.rel = "preload";
-    preload.as = "image";
-    preload.href = backgroundUrl;
-
-    if ("fetchPriority" in preload) {
-      preload.fetchPriority = "high";
-    }
-
-    document.head.appendChild(preload);
-
-  })();
-  </script>
+})();
+</script>
 
 </head>
 
@@ -303,27 +276,61 @@
       </div>
 
 
-      <!-- 搜索记录菜单 -->
-      <div id="searchHistory"
-           class="search-history">
+<!-- 搜索记录菜单 -->
+<div id="searchHistory" class="search-history">
 
-        <div class="history-list"
-             id="historyList">
-        </div>
+  <div class="history-list" id="historyList">
+  </div>
 
-        <div class="history-footer">
+  <div class="history-footer">
 
-          <button id="clearHistory"
-                  type="button">
+    <button id="clearHistory" type="button">
+      清空搜索记录
+    </button>
 
-            清空搜索记录
+    <label class="history-time-toggle">
+      <span>通过时间检索</span>
+      <input type="checkbox" id="historyTimeSearchToggle" checked>
+      <span class="history-switch"></span>
+    </label>
 
-          </button>
+  </div>
 
-        </div>
+</div>
 
-      </div>
+<!-- 清空搜索记录确认弹窗 -->
+<div id="historyClearDialog" class="history-dialog" hidden>
 
+  <div class="history-dialog-mask"></div>
+
+  <div class="history-dialog-panel"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="historyDialogTitle">
+
+    <div class="history-dialog-title" id="historyDialogTitle">
+      清空搜索记录？
+    </div>
+
+    <div class="history-dialog-text">
+      清空后将无法恢复所有搜索记录。
+    </div>
+
+    <div class="history-dialog-actions">
+
+      <button type="button" id="historyCancelClear">
+        取消
+      </button>
+
+      <button type="button" id="historyConfirmClear">
+        确认清空
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
 
       <!-- 搜索引擎菜单 -->
       <div id="engineDropdown"
@@ -357,6 +364,14 @@
         <div data-engine="Duckduckgo"
              data-icon="icons/duckduckgo.png">
           Duckduckgo
+        </div>
+
+        <!-- 分隔线 -->
+        <div class="engine-dropdown-divider"></div>
+
+        <!-- 自定义搜索引擎入口 -->
+        <div data-action="custom-search-engine">
+          ·自定义·
         </div>
 
       </div>
@@ -490,11 +505,11 @@
 <div class="version-info" id="versionInfo">
 
   <!-- 当前页面版本 -->
-  <a href="https://github.com/iqo3333/MeTab/releases/tag/Ver.9.3.5"
+  <a href="https://github.com/iqo3333/MeTab/releases/tag/Ver.9.4.0"
      id="versionLink"
      target="_blank"
      rel="noopener noreferrer">
-    <b id="currentVersion">页面版本：Ver.9.3.5</b>
+    <b id="currentVersion">页面版本：Ver.9.4.0</b>
   </a>
 
   <!-- 新版本提示 -->

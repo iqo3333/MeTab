@@ -13,7 +13,16 @@ body {
     "PingFang SC",
     sans-serif;
 
+  font-size: 18px;
+
   background: #000;
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
 }
 
 /* 背景视频样式 */
@@ -173,6 +182,15 @@ body {
   width: 120px;
   z-index: 1001;
 
+  /* 最多显示 5 个选项 */
+  max-height: 225px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+
+  border-radius: 12px;
+  background-clip: padding-box;
+
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
 
@@ -184,6 +202,27 @@ body {
     0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
+/* ===== 搜索引擎菜单滚动条 ===== */
+
+.engine-dropdown::-webkit-scrollbar {
+  width: 2px;
+}
+
+.engine-dropdown {
+  border-radius: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  clip-path: inset(0 round 12px);
+}
+
+.engine-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.engine-dropdown::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
 
 /* ===== 搜索记录菜单 ===== */
 
@@ -204,6 +243,91 @@ body {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.20),
     0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+
+/* ===== 搜索记录时间 ===== */
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.history-time {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-delete {
+  flex-shrink: 0;
+}
+
+.history-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-time-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: rgba(255,255,255,0.55);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.history-time-toggle:hover {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.9);
+}
+
+.history-time-toggle input {
+  display: none;
+}
+
+.history-switch {
+  position: relative;
+  width: 36px;
+  height: 21px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.25s ease;
+  flex-shrink: 0;
+}
+
+.history-switch::before {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.25s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.history-time-toggle input:checked + .history-switch {
+  background: #34c759;
+}
+
+.history-time-toggle input:checked + .history-switch::before {
+  transform: translateX(15px);
 }
 
 /* ===== 清除按钮 ===== */
@@ -278,8 +402,8 @@ body {
   align-items: center;
   justify-content: center;
 
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(5px) saturate(125%);
+  backdrop-filter: blur(5px) saturate(125%);
 
   background: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -360,15 +484,20 @@ body {
 /* ===== 输入框 ===== */
 #domainInput {
   flex: 1;
+  height: 38px;
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 38px;
+
+  padding: 0;
   background: none;
   border: none;
   outline: none;
-  color: white;
-  font-size: 18px;
-}
-
-#domainInput::placeholder {
-  color: rgba(255,255,255,0.6);
+  color: var(--text-input);
 }
 
 /* ===== 按钮基础 ===== */
@@ -402,7 +531,9 @@ button:hover {
   width: 120px;
 
   border-radius: 12px;
-  overflow: hidden;
+/* 最多显示 5 个选项，超出时允许滚动 */
+overflow-y: auto;
+overflow-x: hidden;
 
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
@@ -598,17 +729,45 @@ button:hover {
   --text-footer: #FFFFFF;
 }
 
-/* ===== 时钟 ===== */
-#clock,
+/* ===== 时间与日期视觉优化 ===== */
+
+#clock {
+  color: #ffffff;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.88) 55%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 日期：柔和透明白色 */
 #date {
-  color: var(--text-clock);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 /* ===== 输入框 ===== */
 #domainInput {
-  color: var(--text-input);
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 34px;
+  font-size: 18px;
+  line-height: 34px;
+  padding: 0 4px 0 0;
+  font-family:
+    "Source Han Sans SC",
+    "Source Han Sans TC",
+    "Noto Sans SC",
+    "Noto Sans TC",
+    "Microsoft YaHei",
+    "PingFang SC",
+    sans-serif;
 }
-
 /* ===== Placeholder ===== */
 
 #domainInput::placeholder{
@@ -1146,10 +1305,15 @@ button:hover {
 
     box-sizing:border-box;
 
-    background:rgba(255,255,255,0.12);
+  -webkit-backdrop-filter: blur(5px) saturate(125%);
+  backdrop-filter: blur(5px) saturate(125%);
 
-    backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.20),
+    0 6px 20px rgba(0, 0, 0, 0.18);
   }
 
   #goBtn svg{
@@ -1286,33 +1450,53 @@ select{
 .lang-wrapper{
   display:block;
 }
-/* =====全局禁止复制 / 选中==== */
+/* ===== 全局禁止复制 / 选中 ===== */
 
-/* 全站禁止文字选中 */
-*{
+* {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   user-select: none;
 
   -webkit-touch-callout: none;
-
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 禁止图片拖动 */
-img{
-  -webkit-user-drag: none;
-  pointer-events: none;
+/* ===== 普通链接：允许 iOS 长按预览 ===== */
+
+a,
+a * {
+  -webkit-touch-callout: default;
 }
 
-/* 禁止长按菜单（移动端） */
-html,
-body{
-  -webkit-touch-callout: none;
+/* ===== 快捷入口：禁止 iOS 长按预览 ===== */
+
+.quick-links,
+.quick-links *,
+.quick-links a {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
 }
 
-/* 禁止高亮 */
+/* ===== MeTab 介绍页入口 ===== */
+
+#profileBtn {
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+/* ===== 输入框：允许正常编辑 ===== */
+
+input,
+textarea {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+
+  -webkit-touch-callout: default;
+}
 
 /* ===== 页面版本 ===== */
 .version-info{
@@ -1892,45 +2076,294 @@ body{
 }
 
 
-/* ===== 清空按钮 ===== */
+/* ===== 清空按钮与时间检索 ===== */
 
-#clearHistory {
-
+#clearHistory,
+.history-time-toggle {
+  box-sizing: border-box;
   width: auto;
-
   height: auto;
-
-  padding: 6px 10px;
-
+  padding: 6px 12px;
   margin: 0;
-
   border: none;
-
-  background: transparent;
-
-  color: rgba(255,255,255,0.55);
-
+  border-radius: 10px;
   font-size: 12px;
-
-  border-radius: 8px;
-
-  cursor: pointer;
-
+  color: rgba(255,255,255,0.55);
+  background: transparent;
   transition:
     background 0.18s ease,
     color 0.18s ease;
-
 }
 
+#clearHistory {
+  cursor: pointer;
+}
 
-#clearHistory:hover {
+.history-time-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
 
-  background: rgba(255,255,255,0.1);
-
+#clearHistory:hover,
+.history-time-toggle:hover {
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: rgba(255,255,255,0.9);
-
 }
 
+
+
+/* ===== 清空记录确认弹窗 ===== */
+
+/* 隐藏状态 */
+
+.history-dialog[hidden] {
+  display: none !important;
+}
+
+/* ===== 弹窗容器 ===== */
+
+.history-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+}
+
+/* ===== 背景遮罩 ===== */
+
+.history-dialog-mask {
+  position: absolute;
+  inset: 0;
+
+  background: rgba(0,0,0,0.35);
+
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+
+  opacity: 1;
+}
+
+/* ===== 弹窗主体 ===== */
+
+.history-dialog-panel {
+  position: relative;
+
+  width: 100%;
+  max-width: 340px;
+  min-height: 180px;
+
+  box-sizing: border-box;
+  padding: 30px 24px 22px;
+
+  border-radius: 20px;
+
+  background: rgba(255,255,255,0.13);
+  border: 1px solid rgba(255,255,255,0.22);
+
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.08),
+    0 12px 35px rgba(0,0,0,0.25);
+
+  color: #ffffff;
+  text-align: center;
+}
+
+/* ===== 标题 ===== */
+
+.history-dialog-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+/* ===== 提示文字 ===== */
+
+.history-dialog-text {
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgba(255,255,255,0.7);
+}
+
+/* ===== 按钮区域 ===== */
+
+.history-dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* ===== 按钮基础样式 ===== */
+
+.history-dialog-actions button {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 38px;
+
+  padding: 0;
+  margin: 0;
+
+  border: none;
+  border-radius: 10px;
+  outline: none;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1;
+  text-align: center;
+
+  background-image: none !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: auto !important;
+
+  background-clip: border-box;
+  box-shadow: none;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  transform: none !important;
+
+  transition: background-color 0.18s ease;
+
+  cursor: pointer;
+}
+
+/* 禁用全局按钮伪元素 */
+
+.history-dialog-actions button::before,
+.history-dialog-actions button::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* ===== 取消按钮：绿色 ===== */
+
+.history-dialog-actions #historyCancelClear {
+  color: #ffffff;
+  background-color: rgba(52, 199, 89, 0.75) !important;
+}
+
+.history-dialog-actions #historyCancelClear:hover {
+  background-color: rgba(45, 184, 78, 1) !important;
+}
+
+/* ===== 确认按钮：红色 ===== */
+
+.history-dialog-actions #historyConfirmClear {
+  color: #ffffff;
+  background-color: rgba(255, 59, 48, 0.75) !important;
+}
+
+.history-dialog-actions #historyConfirmClear:hover {
+  background-color: rgba(232, 50, 41, 1) !important;
+}
+
+/* 点击时不产生位移 */
+
+.history-dialog-actions button:active {
+  transform: none !important;
+}
+
+/* =================================
+   弹窗进入动画
+================================= */
+
+/* 遮罩淡入 */
+
+.history-dialog:not([hidden]) .history-dialog-mask {
+  animation: historyMaskIn 0.22s ease both;
+}
+
+/* 主体淡入 */
+
+.history-dialog:not([hidden]) .history-dialog-panel {
+  animation: historyPanelIn 0.22s ease both;
+}
+
+/* =================================
+   弹窗退出动画
+================================= */
+
+.history-dialog.is-closing .history-dialog-mask {
+  animation: historyMaskOut 0.2s ease both;
+}
+
+.history-dialog.is-closing .history-dialog-panel {
+  animation: historyPanelOut 0.2s ease both;
+}
+
+/* 遮罩进入 */
+
+@keyframes historyMaskIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 遮罩退出 */
+
+@keyframes historyMaskOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* 主体进入 */
+
+@keyframes historyPanelIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 主体退出 */
+
+@keyframes historyPanelOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
 
 /* ===== 无记录时不显示 ===== */
 
@@ -1941,6 +2374,18 @@ body{
 }
 /* ===== 自定义壁纸与快捷入口设置 ===== */
 
+/* ===== 菜单分隔线 ===== */
+.bg-dropdown .bg-dropdown-divider,
+.engine-dropdown .engine-dropdown-divider {
+  height: 0;
+  padding: 0 !important;
+  margin: 4px 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* ===== 自定义壁纸入口 ===== */
 .bg-dropdown [data-action="custom-wallpaper"] {
   border-top: 1px solid rgba(128, 128, 128, 0.2);
   margin-top: 4px;
@@ -2390,4 +2835,161 @@ color: #ff453a;
 
 .version-update[hidden] {
   display: none;
+}
+
+/* ===== MeTab 自定义搜索引擎液态玻璃弹窗 ===== */
+
+#metabSearchEngineDialog {
+  background: rgba(0, 0, 0, 0.28);
+  animation: metabDialogFadeIn 0.2s ease;
+}
+
+#metabSearchEngineDialog .metab-search-engine-panel,
+#metabDeleteConfirmDialog .metab-custom-panel {
+  width: min(100%, 460px);
+  max-height: min(82vh, 680px);
+  overflow-y: auto;
+  padding: 24px;
+
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 26px;
+
+  background: rgba(245, 245, 245, 0.72);
+  color: #222;
+
+  box-shadow:
+    0 18px 55px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+
+  animation: metabPanelIn 0.25s ease;
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+#metabSearchEngineDialog .metab-search-engine-panel,
+#metabDeleteConfirmDialog .metab-custom-panel {
+    background: rgba(35, 35, 35, 0.76);
+    color: #f5f5f5;
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+}
+
+/* 关闭动画：弹窗主体与黑色遮罩同步渐隐 */
+#metabSearchEngineDialog.is-closing {
+  animation: metabDialogFadeOut 0.2s ease forwards;
+}
+
+#metabSearchEngineDialog.is-closing .metab-search-engine-panel {
+  animation: metabPanelOut 0.2s ease forwards;
+}
+
+/* 黑色遮罩渐隐 */
+@keyframes metabDialogFadeOut {
+  from {
+    background: rgba(0, 0, 0, 0.28);
+  }
+  to {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+
+/* 搜索引擎弹窗按钮布局 */
+#metabSearchEngineDialog .metab-custom-actions {
+  gap: 8px;
+}
+
+#metabSearchEngineDialog .metab-custom-actions button {
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 13px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#metabSearchEngineDialog .metab-custom-actions button:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+#metabSearchEngineDialog .metab-custom-actions button:active {
+  transform: scale(0.97);
+}
+.metab-search-engine-panel {
+  transition: height 0.25s ease;
+}
+/* ===== 交换按钮位置 ===== */
+.top-actions > .bg-wrapper {
+  order: 2;
+}
+
+.top-actions > .lang-wrapper {
+  order: 1;
+}
+
+/* 壁纸菜单向左展开 */
+.bg-dropdown {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+
+  transform:
+    translateY(-8px)
+    scale(0.96);
+}
+
+/* 壁纸菜单展开 */
+.bg-dropdown.show {
+  transform:
+    translateY(0)
+    scale(1);
+}
+/* 隐藏 MeTab 介绍页入口 */
+.lang-wrapper {
+  display: none !important;
+}
+/* ===== 壁纸库与壁纸选项分隔线 ===== */
+.bg-dropdown .bg-dropdown-divider {
+  height: 0;
+  padding: 0 !important;
+  margin: 4px 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* ===== 搜索引擎菜单分隔线 ===== */
+.engine-dropdown .engine-dropdown-divider {
+  height: 0;
+  padding: 0 !important;
+  margin: 4px 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* ------------------ 爱心动画 ------------------ */
+/* 防止爱心动画撑开页面滚动区域 */
+.heart {
+  position: fixed;
+  z-index: -1;
+  font-size: 18px;
+  pointer-events: none;
+  animation: float-up 1s linear forwards;
+  will-change: transform, opacity;
+  contain: layout paint;
+}
+@keyframes float-up {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translate(-50%, -35px) scale(1.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -75px) scale(1.2);
+    opacity: 0;
+  }
 }
