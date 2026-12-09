@@ -67,7 +67,7 @@ Ver.9.4.0 推进 JavaScript 代码现代化，将 **ES2022+** 确立为项目后
 
 - Google Chrome **100+**
 - Microsoft Edge **100+**
-- Mozilla Firefox **100+**
+- Mozilla Firefox **103+**
 - Safari **15+**
 
 ### 2.2 移动端
