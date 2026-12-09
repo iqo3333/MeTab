@@ -553,7 +553,7 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
       <div class="mp-topline">
         <span class="mp-heading">MeTab 音乐播放器</span>
         <div>
-          <button class="mp-icon-btn mp-list-toggle" type="button" aria-label="显示播放列表" title="显示播放列表">${icons.list}</button>
+          <button class="mp-icon-btn mp-list-toggle" type="button" aria-label="收起播放列表" title="收起播放列表" aria-expanded="true">${icons.list}</button>
           <button class="mp-icon-btn mp-order-reset" type="button" aria-label="重置播放顺序" title="重置播放顺序">${icons.reset}</button>
           <button class="mp-icon-btn mp-close" type="button" aria-label="关闭播放器" title="关闭播放器">${icons.close}</button>
         </div>
@@ -565,7 +565,7 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
           <div class="mp-artist">请导入播放列表或本地音乐</div>
         </div>
       </div>
-      <div class="mp-lyrics" hidden>
+      <div class="mp-lyrics is-collapsed">
         <div class="mp-lyric-prev"></div>
         <div class="mp-lyric-current">暂无歌词</div>
         <div class="mp-lyric-next"></div>
@@ -839,9 +839,29 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
     return `${minutes}:${remainder}`;
   }
 
-  function setStatus(message) {
-    status.textContent = message || '';
+// ===== 状态提示：最多显示 5 秒 =====
+
+var statusTimer = null;
+
+function setStatus(message) {
+  // 清除上一次计时
+  if (statusTimer) {
+    clearTimeout(statusTimer);
+    statusTimer = null;
   }
+
+  status.textContent = message || '';
+  status.classList.toggle('is-visible', !!message);
+
+  // 5 秒后自动清除提示
+  if (message) {
+    statusTimer = setTimeout(function () {
+      status.textContent = '';
+      status.classList.remove('is-visible');
+      statusTimer = null;
+    }, 5000);
+  }
+}
 
   function updatePlayButton() {
     playButton.innerHTML = audio.paused ? icons.play : icons.pause;
@@ -2012,25 +2032,96 @@ function previousTrack() {
 
   $('.mp-close').addEventListener('click', closePanel);
 
-  $('.mp-list-toggle').addEventListener('click', () => {
-    playlist.hidden = !playlist.hidden;
-  });
+// ===== 播放列表展开与收起动画 =====
+
+const playlistToggle = $('.mp-list-toggle');
+
+playlistToggle.addEventListener('click', function () {
+  const isCollapsed = playlist.classList.toggle('is-collapsed');
+
+  playlistToggle.setAttribute(
+    'aria-expanded',
+    String(!isCollapsed)
+  );
+
+  playlistToggle.setAttribute(
+    'aria-label',
+    isCollapsed ? '显示播放列表' : '收起播放列表'
+  );
+
+  playlistToggle.setAttribute(
+    'title',
+    isCollapsed ? '显示播放列表' : '收起播放列表'
+  );
+});
 
 // 重置播放顺序
 $('.mp-order-reset').addEventListener('click', resetSongOrder);
 
-  $('.mp-lyrics-toggle').addEventListener('click', () => {
-    const box = $('.mp-lyrics');
-    box.hidden = !box.hidden;
+// ===== 歌词展开与收起动画 =====
 
-    $('.mp-lyrics-toggle').textContent =
-      box.hidden ? '显示歌词' : '隐藏歌词';
+const lyricsBox = $('.mp-lyrics');
+const lyricsToggle = $('.mp-lyrics-toggle');
 
-    $('.mp-lyrics-toggle').setAttribute(
-      'aria-expanded',
-      String(!box.hidden)
-    );
-  });
+lyricsToggle.addEventListener('click', function () {
+  const isCollapsed = lyricsBox.classList.contains('is-collapsed');
+
+  // 清除上一次可能尚未结束的动画
+  lyricsBox.style.transition = 'none';
+
+  if (isCollapsed) {
+    // 展开：先固定当前高度
+    lyricsBox.style.height = '0px';
+    lyricsBox.offsetHeight;
+
+    // 移除收起状态，恢复完整内容和内边距
+    lyricsBox.classList.remove('is-collapsed');
+
+    // 获取恢复完整样式后的真实内容高度
+    const targetHeight = lyricsBox.scrollHeight;
+
+    // 设置动画起点
+    lyricsBox.style.height = '0px';
+    lyricsBox.offsetHeight;
+
+    // 开始展开
+    lyricsBox.style.transition = '';
+    lyricsBox.style.height = targetHeight + 'px';
+
+    lyricsToggle.textContent = '隐藏歌词';
+    lyricsToggle.setAttribute('aria-expanded', 'true');
+
+  } else {
+    // 收起：记录当前实际高度
+    const currentHeight = lyricsBox.getBoundingClientRect().height;
+
+    lyricsBox.style.height = currentHeight + 'px';
+    lyricsBox.offsetHeight;
+
+    // 开始收起
+    lyricsBox.style.transition = '';
+    lyricsBox.classList.add('is-collapsed');
+    lyricsBox.style.height = '0px';
+
+    lyricsToggle.textContent = '显示歌词';
+    lyricsToggle.setAttribute('aria-expanded', 'false');
+  }
+});
+
+// 动画结束后处理高度
+lyricsBox.addEventListener('transitionend', function (event) {
+  if (
+    event.target !== lyricsBox ||
+    event.propertyName !== 'height'
+  ) {
+    return;
+  }
+
+  if (!lyricsBox.classList.contains('is-collapsed')) {
+    // 展开完成后恢复自适应高度
+    lyricsBox.style.height = 'auto';
+  }
+});
 
   playButton.addEventListener('click', () => {
     audio.paused ? playAudio() : audio.pause();

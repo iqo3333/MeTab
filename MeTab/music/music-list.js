@@ -6,11 +6,32 @@
 window.METAB_MUSIC_LIST = {
   songs: [
     {
-      title: "体面(DJ版)",
-      artist: "林澈；DJ阿乐",
-      url: "music/list/体面(DJ版)/体面(DJ版).mp3",
-      cover: "music/list/体面(DJ版)/体面(DJ版).jpg",
-      lyricsUrl: "music/list/体面(DJ版)/体面(DJ版).lrc"
+      title: "降温 (该说是我想你 还是天冷了)",
+      artist: "Zzh",
+      url: "music/list/降温/降温.mp3",
+      cover: "music/list/降温/降温.png",
+      lyricsUrl: "music/list/降温/降温.lrc"
+    },
+    {
+      title: "我在秋风之中等你 (花开花落花无悔)",
+      artist: "Big Cole/任二三",
+      url: "music/list/我在秋风之中等你/我在秋风之中等你.ogg",
+      cover: "music/list/我在秋风之中等你/我在秋风之中等你.jpg",
+      lyricsUrl: "music/list/我在秋风之中等你/我在秋风之中等你.lrc"
+    },
+    {
+      title: "嫌晚",
+      artist: "徐梓淳",
+      url: "music/list/嫌晚/嫌晚.ogg",
+      cover: "music/list/嫌晚/嫌晚.png",
+      lyricsUrl: "music/list/嫌晚/嫌晚.lrc"
+    },
+    {
+      title: "爱旧爱 (怪我曾爱你爱的太深)",
+      artist: "焦七七 /前男友",
+      url: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).ogg",
+      cover: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).jpg",
+      lyricsUrl: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).lrc"
     },
     {
       title: "Beside Me",
@@ -20,11 +41,11 @@ window.METAB_MUSIC_LIST = {
       lyricsUrl: "music/list/Beside Me/Beside Me.lrc"
     },
     {
-      title: "自愈 (DJLilXi版)",
-      artist: "穆哲熙",
-      url: "music/list/自愈 (DJLilXi版)/自愈 (DJLilXi版).ogg",
-      cover: "music/list/自愈 (DJLilXi版)/自愈 (DJLilXi版).jpg",
-      lyricsUrl: "music/list/自愈 (DJLilXi版)/自愈 (DJLilXi版).lrc"
+      title: "危险派对",
+      artist: "王以太/刘至佳",
+      url: "music/list/危险派对/危险派对.ogg",
+      cover: "music/list/危险派对/危险派对.png",
+      lyricsUrl: "music/list/危险派对/危险派对.lrc"
     },
     {
       title: "日不落",
@@ -39,27 +60,6 @@ window.METAB_MUSIC_LIST = {
       url: "music/list/是想你的声音啊2024/是想你的声音啊2024.m4a",
       cover: "music/list/是想你的声音啊2024/是想你的声音啊2024.jpg",
       lyricsUrl: "music/list/是想你的声音啊2024/是想你的声音啊2024.lrc"
-    },
-    {
-      title: "怎么说我不爱你 (DJ版)",
-      artist: "金队长 /DJAh",
-      url: "music/list/怎么说我不爱你 (DJ版)/怎么说我不爱你 (DJ版).ogg",
-      cover: "music/list/怎么说我不爱你 (DJ版)/怎么说我不爱你 (DJ版).jpg",
-      lyricsUrl: "music/list/怎么说我不爱你 (DJ版)/怎么说我不爱你 (DJ版).lrc"
-    },
-    {
-      title: "爱旧爱 (怪我曾爱你爱的太深)",
-      artist: "焦七七 /前男友",
-      url: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).ogg",
-      cover: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).jpg",
-      lyricsUrl: "music/list/爱旧爱 (怪我曾爱你爱的太深)/爱旧爱 (怪我曾爱你爱的太深).lrc"
-    },
-    {
-      title: "降温 (该说是我想你 还是天冷了)",
-      artist: "Zzh",
-      url: "music/list/降温/降温.mp3",
-      cover: "music/list/降温/降温.png",
-      lyricsUrl: "music/list/降温/降温.lrc"
     },
   ]
 };

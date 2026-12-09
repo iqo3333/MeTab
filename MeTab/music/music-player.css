@@ -90,7 +90,43 @@
 #metabMusicPlayer .mp-meta { min-width: 0; flex: 1; }
 #metabMusicPlayer .mp-title { font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #metabMusicPlayer .mp-artist { color: var(--mp-muted); font-size: 12px; margin-top: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#metabMusicPlayer .mp-lyrics { margin: 0 0 12px; padding: 11px 10px; border-radius: 13px; background: rgba(255,255,255,.07); text-align: center; overflow: hidden; }
+/* ===== 歌词展开与收起动画 ===== */
+
+#metabMusicPlayer .mp-lyrics {
+  box-sizing: border-box;
+  height: auto;
+  margin: 0 0 12px;
+  padding: 11px 10px;
+
+  border-radius: 13px;
+  background: rgba(255,255,255,.07);
+  text-align: center;
+
+  overflow: hidden;
+  opacity: 1;
+
+  transition:
+    height .32s cubic-bezier(.22, 1, .36, 1),
+    margin .32s cubic-bezier(.22, 1, .36, 1),
+    opacity .25s ease;
+}
+
+/* 收起状态 */
+#metabMusicPlayer .mp-lyrics.is-collapsed {
+  height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+}
+
+/* 尊重系统减少动态效果设置 */
+@media (prefers-reduced-motion: reduce) {
+  #metabMusicPlayer .mp-lyrics {
+    transition: none !important;
+  }
+}
 #metabMusicPlayer .mp-lyrics[hidden] { display: none; }
 #metabMusicPlayer .mp-lyric-prev, #metabMusicPlayer .mp-lyric-next { min-height: 16px; color: var(--mp-muted); font-size: 11px; line-height: 1.5; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #metabMusicPlayer .mp-lyric-current { min-height: 24px; margin: 4px 0; font-size: 13px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
@@ -122,7 +158,38 @@
 #metabMusicPlayer .mp-song-number { color: var(--mp-muted); font-size: 10px; width: 16px; flex: 0 0 16px; }
 #metabMusicPlayer .mp-song-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #metabMusicPlayer .mp-empty { color: var(--mp-muted); font-size: 11px; line-height: 1.6; padding: 9px 2px; }
-#metabMusicPlayer .mp-status { margin-top: 8px; color: var(--mp-muted); font-size: 10px; line-height: 1.4; }
+/* ===== 底部状态提示与播放器高度联动动画 ===== */
+
+#metabMusicPlayer .mp-status {
+  max-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+
+  color: var(--mp-muted);
+  font-size: 13px;
+  line-height: 1.4;
+
+  opacity: 0;
+
+  transition:
+    max-height .3s cubic-bezier(.22, 1, .36, 1),
+    margin-top .3s cubic-bezier(.22, 1, .36, 1),
+    opacity .22s ease;
+}
+
+/* 提示显示 */
+#metabMusicPlayer .mp-status.is-visible {
+  max-height: 24px;
+  margin-top: 8px;
+  opacity: 1;
+}
+
+/* 减少动态效果 */
+@media (prefers-reduced-motion: reduce) {
+  #metabMusicPlayer .mp-status {
+    transition: none !important;
+  }
+}
 #metabMusicPlayer .mp-file-input { display: none; }
 @keyframes mp-note-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 @media (max-width: 600px) {
@@ -208,18 +275,41 @@
   background: rgba(255, 255, 255, 0.58);
   background-clip: padding-box;
 }
-#metabMusicPlayer .mp-playlist[hidden] {
-  display: none !important;
-}
+/* ===== 播放列表展开与收起动画 ===== */
 
-#metabMusicPlayer .mp-playlist:not([hidden]) {
+#metabMusicPlayer .mp-playlist {
   display: block;
+  box-sizing: border-box;
+
   max-height: 138px;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.38) transparent;
+
+  transition:
+    max-height .32s cubic-bezier(.22, 1, .36, 1),
+    margin-top .32s cubic-bezier(.22, 1, .36, 1),
+    padding-top .32s cubic-bezier(.22, 1, .36, 1),
+    border-color .25s ease,
+    opacity .25s ease;
+}
+
+/* 收起状态 */
+#metabMusicPlayer .mp-playlist.is-collapsed {
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  border-top-color: transparent;
+
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 尊重系统减少动态效果设置 */
+@media (prefers-reduced-motion: reduce) {
+  #metabMusicPlayer .mp-playlist {
+    transition: none !important;
+  }
 }
 
 /* ===== 顶部及播放控制图标按钮 ===== */
