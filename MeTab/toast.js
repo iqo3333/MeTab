@@ -4,7 +4,7 @@
    独立全局轻提示组件
 ===================================================== */
 
-(function () {
+(() => {
   "use strict";
 
   const icons = {
@@ -44,7 +44,7 @@
     const item = queue.shift();
 
     const toast = document.createElement("div");
-    toast.className = "metab-toast metab-toast-" + item.type;
+    toast.className = `metab-toast metab-toast-${item.type}`;
     toast.setAttribute("role", "status");
 
     const icon = document.createElement("div");
@@ -60,16 +60,16 @@
 
     container.appendChild(toast);
 
-    requestAnimationFrame(function () {
+    requestAnimationFrame(() => {
       toast.classList.add("show");
     });
 
     /* 自动消失 */
-    setTimeout(function () {
+    setTimeout(() => {
       toast.classList.remove("show");
       toast.classList.add("hide");
 
-      setTimeout(function () {
+      setTimeout(() => {
         if (toast.parentNode) {
           toast.parentNode.removeChild(toast);
         }
@@ -85,7 +85,7 @@
   /* 对外接口 */
   window.MeTabToast = {
 
-    show: function (message, type, duration) {
+    show: (message, type, duration) => {
       if (!message) return;
 
       type = icons[type] ? type : "info";
@@ -104,7 +104,7 @@
       showNext();
     },
 
-    clear: function () {
+    clear: () => {
       queue.length = 0;
 
       if (container) {

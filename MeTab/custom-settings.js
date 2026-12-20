@@ -643,7 +643,7 @@ function closeDialog(dialog) {
 /* ===== 搜索引擎弹窗尺寸过渡 ===== */
 
 function animateSearchEnginePanel(dialog, callback) {
-  var panel = dialog.querySelector('.metab-search-engine-panel');
+  const panel = dialog.querySelector('.metab-search-engine-panel');
 
   if (!panel) {
     callback();
@@ -668,11 +668,11 @@ function animateSearchEnginePanel(dialog, callback) {
   panel.style.boxSizing = 'border-box';
 
   // 获取当前实际显示高度
-  var startHeight = panel.getBoundingClientRect().height;
+  const startHeight = panel.getBoundingClientRect().height;
 
   // 暂停过渡并锁定当前高度
   panel.style.transition = 'none';
-  panel.style.height = startHeight + 'px';
+  panel.style.height = `${startHeight}px`;
   panel.style.overflow = 'hidden';
 
   // 切换界面内容
@@ -683,10 +683,10 @@ function animateSearchEnginePanel(dialog, callback) {
   panel.style.height = 'auto';
 
   // 获取受 max-height 限制后的实际目标高度
-  var endHeight = panel.getBoundingClientRect().height;
+  const endHeight = panel.getBoundingClientRect().height;
 
   // 恢复起始高度
-  panel.style.height = startHeight + 'px';
+  panel.style.height = `${startHeight}px`;
   panel.style.visibility = '';
 
   // 强制浏览器完成布局
@@ -748,12 +748,12 @@ function animateSearchEnginePanel(dialog, callback) {
   // 开始动画
   panel.style.transition = 'height 0.28s ease';
 
-  requestAnimationFrame(function () {
-    panel.style.height = endHeight + 'px';
+  requestAnimationFrame(() => {
+    panel.style.height = `${endHeight}px`;
   });
 
   // 备用清理
-  panel._metabHeightTimer = setTimeout(function () {
+  panel._metabHeightTimer = setTimeout(() => {
     finishAnimation();
   }, 400);
 }
@@ -815,7 +815,7 @@ function showDeleteConfirm(name, onConfirm) {
   }
 
   dialog.querySelector('#metabDeleteConfirmMessage').textContent =
-    '确定删除搜索引擎“' + name + '”吗？此操作无法撤销。';
+    `确定删除搜索引擎“${name}”吗？此操作无法撤销。`;
 
   dialog._onConfirm = onConfirm;
 
@@ -1045,7 +1045,7 @@ openDialog(dialog);
 
     dialog.querySelector('[data-search-engine-back]')
       .addEventListener('click', () => {
-        animateSearchEnginePanel(dialog, function () {
+        animateSearchEnginePanel(dialog, () => {
           editor.hidden = true;
           manager.hidden = false;
           clearDialogError(dialog);
@@ -1104,7 +1104,7 @@ openDialog(dialog);
           saveCustomSearchEngines(engines);
           notifySearchEnginesChanged();
 
-          animateSearchEnginePanel(dialog, function () {
+          animateSearchEnginePanel(dialog, () => {
             editor.hidden = true;
             manager.hidden = false;
             clearDialogError(dialog);
@@ -1149,7 +1149,7 @@ openDialog(dialog);
       engine ? (engine.icon || '') : '';
 
     clearDialogError(dialog);
-animateSearchEnginePanel(dialog, function () {
+animateSearchEnginePanel(dialog, () => {
   manager.hidden = true;
   editor.hidden = false;
 });

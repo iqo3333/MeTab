@@ -4,41 +4,63 @@ let lastTick = null;    // 上一次 tick 的性能时间
 
 // 延迟补偿请求（带超时）
 async function fetchTimeWithCompensation(url, parser, timeout = 5000) {
-    return new Promise(async (resolve) => {
-        const timer = setTimeout(() => resolve(null), timeout);
-        try {
+    let timer;
+
+    try {
+        const request = (async () => {
             const start = performance.now();
-            const res = await fetch(url);
+            const response = await fetch(url);
             const end = performance.now();
-            clearTimeout(timer);
-            if (!res.ok) return resolve(null);
-            const data = await res.json();
+
+            if (!response.ok) return null;
+
+            const data = await response.json();
             const serverTime = parser(data);
             const latency = (end - start) / 2;
-            resolve(new Date(serverTime.getTime() + latency));
-        } catch {
-            clearTimeout(timer);
-            resolve(null);
-        }
-    });
+
+            return new Date(serverTime.getTime() + latency);
+        })();
+
+        const timeoutPromise = new Promise(resolve => {
+            timer = setTimeout(() => resolve(null), timeout);
+        });
+
+        return await Promise.race([request, timeoutPromise]);
+} catch (error) {
+    console.warn("[MeTab] 网络时间请求失败：", error);
+    return null;
+}
+ finally {
+        clearTimeout(timer);
+    }
 }
 
 // 获取网络时间（多源自动切换）
 async function getAccurateNetworkTime() {
+    const parseTime = d => new Date(
+        d.year,
+        d.month - 1,
+        d.day,
+        d.hour,
+        d.minute,
+        d.seconds,
+        d.milliSeconds
+    );
+
     const sources = [
-        async () => await fetchTimeWithCompensation(
-            "https://timeapi.io/api/Time/current/zone?timeZone=Asia/Shanghai",
-            d => new Date(d.dateTime)
+        () => fetchTimeWithCompensation(
+            "https://time.iqo3333.cn",
+            parseTime
         ),
-        async () => await fetchTimeWithCompensation(
-            "https://worldtimeapi.org/api/timezone/Asia/Shanghai",
-            d => new Date(d.datetime)
+        () => fetchTimeWithCompensation(
+            "https://timeapi.io/api/Time/current/zone?timeZone=Asia/Shanghai",
+            parseTime
         )
     ];
 
-    for (let fn of sources) {
+    for (const fn of sources) {
         const t = await fn();
-        if (t && !isNaN(t.getTime())) return t;
+        if (t && Number.isFinite(t.getTime())) return t;
     }
 
     console.warn("⚠ 使用系统时间（网络不可用）");
@@ -126,7 +148,6 @@ function tick() {
 
 initClock();
 
-
 /* ===== 搜索引擎逻辑 ===== */
 const engineDropdown = document.getElementById("engineDropdown");
 const engineSelect = document.getElementById("engineSelect");
@@ -157,15 +178,15 @@ function loadCustomEngines() {
     customEngines = [];
   }
 
-  Object.keys(engineMap).forEach(function (key) {
-    if (key.indexOf("custom_") === 0) delete engineMap[key];
+  Object.keys(engineMap).forEach((key) => {
+    if (key.startsWith("custom_")) delete engineMap[key];
   });
 
-  customEngines.forEach(function (item) {
-    if (item && item.id && item.url) {
-      engineMap["custom_" + item.id] = item.url;
-    }
-  });
+customEngines.forEach(item => {
+  if (item?.id && item?.url) {
+    engineMap[`custom_${item.id}`] = item.url;
+  }
+});
 }
 
 function setCurrentEngineIcon(iconUrl) {
@@ -194,18 +215,18 @@ function getCustomEngineManagerEntry() {
 function renderCustomEngines() {
   if (!engineDropdown) return;
 
-  engineDropdown.querySelectorAll(".custom-engine-item").forEach(function (item) {
+  engineDropdown.querySelectorAll(".custom-engine-item").forEach((item) => {
     item.remove();
   });
 
   const managerEntry = getCustomEngineManagerEntry();
 
-  customEngines.forEach(function (engine) {
+  customEngines.forEach((engine) => {
     if (!engine || !engine.id || !engine.name || !engine.url) return;
 
     const item = document.createElement("div");
     item.className = "custom-engine-item";
-    item.dataset.engine = "custom_" + engine.id;
+    item.dataset.engine = `custom_${engine.id}`;
 
     // 保留图标地址，供搜索框左侧图标使用
     item.dataset.icon = engine.icon || "";
@@ -227,7 +248,7 @@ function restorePreferredEngine() {
   const savedEngine = localStorage.getItem("preferredEngine");
   if (!savedEngine) {
     const selectedDefault = engineDropdown.querySelector(
-      '[data-engine="' + currentEngine + '"]'
+      `[data-engine="${currentEngine}"]`
     );
     setCurrentEngineIcon(selectedDefault ? selectedDefault.dataset.icon : "");
     return;
@@ -248,7 +269,7 @@ function restorePreferredEngine() {
   currentEngine = savedEngine;
 
   const selected = engineDropdown.querySelector(
-    '[data-engine="' + savedEngine + '"]'
+    `[data-engine="${savedEngine}"]`
   );
 
   if (selected) setCurrentEngineIcon(selected.dataset.icon);
@@ -259,7 +280,7 @@ renderCustomEngines();
 
 if (engineDropdown) {
   // 所有菜单项统一使用事件委托，支持动态添加的自定义引擎
-  engineDropdown.addEventListener("click", function (event) {
+  engineDropdown.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
 
@@ -288,7 +309,7 @@ if (engineDropdown) {
 }
 
 // custom-settings.js 保存、编辑或删除后通知这里重新渲染
-window.addEventListener("metab-search-engines-changed", function () {
+window.addEventListener("metab-search-engines-changed", () => {
   const previousEngine = currentEngine;
 
   loadCustomEngines();
@@ -302,16 +323,16 @@ window.addEventListener("metab-search-engines-changed", function () {
       engineDropdown.querySelector('[data-engine="Bing"]') : null;
 
     setCurrentEngineIcon(defaultItem ? defaultItem.dataset.icon : "");
-  } else if (previousEngine.indexOf("custom_") === 0) {
+  } else if (previousEngine.startsWith("custom_")) {
     const selected = engineDropdown ?
-      engineDropdown.querySelector('[data-engine="' + previousEngine + '"]') : null;
+      engineDropdown.querySelector(`[data-engine="${previousEngine}"]`) : null;
 
     if (selected) setCurrentEngineIcon(selected.dataset.icon);
   }
 });
 
 // 兼容其他标签页修改本地配置
-window.addEventListener("storage", function (event) {
+window.addEventListener("storage", (event) => {
   if (event.key !== CUSTOM_ENGINE_KEY) return;
 
   const previousEngine = currentEngine;
@@ -332,12 +353,12 @@ if (document.readyState === "loading") {
 }
 
 if (engineSelect && engineDropdown) {
-  engineSelect.addEventListener("click", function (event) {
+  engineSelect.addEventListener("click", (event) => {
     event.stopPropagation();
     engineDropdown.classList.toggle("show");
   });
 
-  document.addEventListener("click", function (event) {
+  document.addEventListener("click", (event) => {
     if (!engineSelect.contains(event.target) &&
         !engineDropdown.contains(event.target)) {
       engineDropdown.classList.remove("show");
@@ -403,14 +424,14 @@ function handleInput() {
   ) {
     finalURL = `http://${input}`;
   } else {
-    if (currentEngine.indexOf("custom_") === 0) {
+    if (currentEngine.startsWith("custom_")) {
       const customTemplate = engineMap[currentEngine];
       if (!customTemplate) {
         currentEngine = "Bing";
         finalURL = engineMap.Bing + encodeURIComponent(input);
       } else {
         // 兼容旧版 {searchTerms} 模板；新配置只需填写搜索 URL 前缀，自动追加关键词。
-        finalURL = customTemplate.indexOf("{searchTerms}") !== -1
+        finalURL = customTemplate.includes("{searchTerms}")
           ? customTemplate.replace(/\{searchTerms\}/g, encodeURIComponent(input))
           : customTemplate + encodeURIComponent(input);
       }
@@ -436,7 +457,6 @@ MeTabToast.show(
   window.open(finalURL, "_blank");
 }
 
-
 /* ===== 回车搜索 ===== */
 document.getElementById('domainInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
@@ -445,7 +465,7 @@ document.getElementById('domainInput').addEventListener('keydown', e => {
 });
 
 /* ===== 新标签页打开 ===== */
-document.addEventListener('click', function(e) {
+document.addEventListener('click', (e) => {
   const target = e.target.closest('a, .quick-item, button.search-btn');
   if (!target) return;
 
@@ -504,7 +524,7 @@ engineBtn.addEventListener("click", (e)=>{
 });
 
 // 点击搜索引擎后收起菜单（自定义引擎也通过事件委托处理）
-engineMenu.addEventListener("click", function (ev) {
+engineMenu.addEventListener("click", (ev) => {
   if (ev.target.closest("[data-engine]")) {
     closeEngine();
   }
@@ -565,8 +585,6 @@ document.addEventListener('gesturestart', e => {
     e.preventDefault();
 });
 
-
-
 /* ===== 背景切换 ===== */
 
 // 当前是否启用了动态壁纸
@@ -579,7 +597,6 @@ let backgroundVideoRestoreTimers = [];
 let backgroundLoadToken = 0;
 let backgroundLoadTimeout = null;
 let backgroundRetryTimer = null;
-
 
 /* ===== 清理背景加载定时器 ===== */
 
@@ -597,7 +614,6 @@ function clearBackgroundLoadTimers() {
 
 }
 
-
 /* ===== 背景加载成功 ===== */
 
 function backgroundLoadSuccess(token) {
@@ -607,7 +623,6 @@ function backgroundLoadSuccess(token) {
   clearBackgroundLoadTimers();
 
 }
-
 
 /* ===== 背景加载失败处理 ===== */
 
@@ -625,7 +640,7 @@ function handleBackgroundLoadFailure(url, token, attempt) {
       url
     );
 
-    backgroundRetryTimer = setTimeout(function () {
+    backgroundRetryTimer = setTimeout(() => {
 
       if (token !== backgroundLoadToken) return;
 
@@ -651,7 +666,6 @@ function handleBackgroundLoadFailure(url, token, attempt) {
 
 }
 
-
 /* ===== 动态壁纸自动恢复 ===== */
 
 function resumeBackgroundVideo() {
@@ -675,7 +689,7 @@ function resumeBackgroundVideo() {
 
   if (playPromise && typeof playPromise.catch === "function") {
 
-    playPromise.catch(function (error) {
+    playPromise.catch((error) => {
 
       // 自动播放权限限制不反复提示
       if (error && error.name === "NotAllowedError") return;
@@ -691,21 +705,20 @@ function resumeBackgroundVideo() {
 
 }
 
-
 /* ===== 延迟检查视频状态 ===== */
 
 function scheduleBackgroundVideoRestore() {
 
-  backgroundVideoRestoreTimers.forEach(function (timer) {
+  backgroundVideoRestoreTimers.forEach((timer) => {
     clearTimeout(timer);
   });
 
   backgroundVideoRestoreTimers = [];
 
   // 分别检查，兼顾浏览器延迟恢复的情况
-  [200, 800, 1500].forEach(function (delay) {
+  [200, 800, 1500].forEach((delay) => {
 
-    const timer = setTimeout(function () {
+    const timer = setTimeout(() => {
       resumeBackgroundVideo();
     }, delay);
 
@@ -715,10 +728,9 @@ function scheduleBackgroundVideoRestore() {
 
 }
 
-
 /* ===== 页面重新可见时恢复 ===== */
 
-document.addEventListener("visibilitychange", function () {
+document.addEventListener("visibilitychange", () => {
 
   if (!document.hidden) {
     scheduleBackgroundVideoRestore();
@@ -726,27 +738,23 @@ document.addEventListener("visibilitychange", function () {
 
 });
 
-
 /* ===== 页面从缓存恢复时检查 ===== */
 
-window.addEventListener("pageshow", function () {
+window.addEventListener("pageshow", () => {
   scheduleBackgroundVideoRestore();
 });
-
 
 /* ===== 窗口重新获得焦点时检查 ===== */
 
-window.addEventListener("focus", function () {
+window.addEventListener("focus", () => {
   scheduleBackgroundVideoRestore();
 });
-
 
 /* ===== 网络恢复时检查 ===== */
 
-window.addEventListener("online", function () {
+window.addEventListener("online", () => {
   scheduleBackgroundVideoRestore();
 });
-
 
 /* ===== 背景资源加载 ===== */
 
@@ -764,12 +772,11 @@ function loadBackgroundResource(url, token, attempt) {
   const isVideo =
     /\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(url);
 
-
   /* ===== 图片背景 ===== */
 
   if (!isVideo) {
 
-    image.onload = function () {
+    image.onload = () => {
 
       if (token !== backgroundLoadToken) return;
 
@@ -781,7 +788,7 @@ function loadBackgroundResource(url, token, attempt) {
 
     };
 
-    image.onerror = function () {
+    image.onerror = () => {
 
       if (token !== backgroundLoadToken) return;
 
@@ -790,12 +797,11 @@ function loadBackgroundResource(url, token, attempt) {
     };
 
     // 设置加载超时
-    backgroundLoadTimeout = setTimeout(function () {
+    backgroundLoadTimeout = setTimeout(() => {
 
       handleBackgroundLoadFailure(url, token, attempt);
 
     }, 20000);
-
 
     // 第二次加载时重新发起请求
     if (attempt === 2) {
@@ -835,10 +841,9 @@ function loadBackgroundResource(url, token, attempt) {
 
   }
 
-
 /* ===== 视频背景 ===== */
 
-video.onerror = function () {
+video.onerror = () => {
 
   if (token !== backgroundLoadToken) return;
 
@@ -846,7 +851,7 @@ video.onerror = function () {
 
 };
 
-video.oncanplay = function () {
+video.oncanplay = () => {
 
   if (token !== backgroundLoadToken) return;
 
@@ -855,12 +860,11 @@ video.oncanplay = function () {
 };
 
   // 设置加载超时
-  backgroundLoadTimeout = setTimeout(function () {
+  backgroundLoadTimeout = setTimeout(() => {
 
     handleBackgroundLoadFailure(url, token, attempt);
 
   }, 20000);
-
 
   // 第二次加载时重新请求视频
   if (attempt === 2) {
@@ -878,7 +882,7 @@ video.oncanplay = function () {
 
   if (playPromise && typeof playPromise.catch === "function") {
 
-    playPromise.catch(function (error) {
+    playPromise.catch((error) => {
 
       if (token !== backgroundLoadToken) return;
 
@@ -898,7 +902,6 @@ video.oncanplay = function () {
 
 }
 
-
 /* ===== 设置背景 ===== */
 
 function setBackground(url) {
@@ -915,7 +918,7 @@ function setBackground(url) {
   const token = ++backgroundLoadToken;
 
   // 清理旧的视频恢复任务
-  backgroundVideoRestoreTimers.forEach(function (timer) {
+  backgroundVideoRestoreTimers.forEach((timer) => {
     clearTimeout(timer);
   });
 
@@ -923,7 +926,6 @@ function setBackground(url) {
 
   const isVideo =
     /\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(url);
-
 
   /* ===== 视频背景 ===== */
 
@@ -942,7 +944,6 @@ function setBackground(url) {
     scheduleBackgroundVideoRestore();
 
   }
-
 
   /* ===== 图片背景 ===== */
 
@@ -972,10 +973,9 @@ function setBackground(url) {
 
 }
 
-
 /* ===== 壁纸菜单初始化 ===== */
 
-window.addEventListener("load", function () {
+window.addEventListener("load", () => {
 
   const bgBtn = document.getElementById("bgBtn");
   const bgDropdown = document.getElementById("bgDropdown");
@@ -994,7 +994,6 @@ window.addEventListener("load", function () {
     return;
 
   }
-
 
   /* ===== 恢复背景 ===== */
 
@@ -1019,7 +1018,6 @@ window.addEventListener("load", function () {
 
   }
 
-
   // 自定义壁纸由 custom-settings.js 接管
   if (!hasCustomBackground) {
 
@@ -1030,10 +1028,9 @@ window.addEventListener("load", function () {
 
   }
 
-
   /* ===== 展开 / 收起菜单 ===== */
 
-  bgBtn.addEventListener("click", function (e) {
+  bgBtn.addEventListener("click", (e) => {
 
     e.stopPropagation();
 
@@ -1041,10 +1038,9 @@ window.addEventListener("load", function () {
 
   });
 
-
   /* ===== 点击空白关闭菜单 ===== */
 
-  document.addEventListener("click", function (e) {
+  document.addEventListener("click", (e) => {
 
     if (
       !bgBtn.contains(e.target) &&
@@ -1057,12 +1053,11 @@ window.addEventListener("load", function () {
 
   });
 
-
   /* ===== 内置壁纸切换 ===== */
 
-  bgDropdown.querySelectorAll("[data-bg]").forEach(function (item) {
+  bgDropdown.querySelectorAll("[data-bg]").forEach((item) => {
 
-    item.addEventListener("click", function () {
+    item.addEventListener("click", () => {
 
       const bg = item.dataset.bg;
 
@@ -1103,7 +1098,7 @@ document.getElementById("goBtn").addEventListener("mousedown", e => {
   e.preventDefault();
 });
 
-document.getElementById("clearBtn").addEventListener("mousedown", e => {
+clearBtn.addEventListener("mousedown", e => {
   e.preventDefault();
 });
 
@@ -1345,13 +1340,12 @@ noticeHide.addEventListener(
 
 });
 
-
 /* =====================================================
    搜索记录系统
    功能：搜索记录、时间显示、时间检索
 ===================================================== */
 
-(function(){
+(() =>{
 
   const input =
     document.getElementById("domainInput");
@@ -1389,9 +1383,9 @@ if(timeSearchToggle){
   timeSearchToggle.checked =
     timeSearchEnabled;
 
-  timeSearchToggle.addEventListener("change", function(){
+  timeSearchToggle.addEventListener("change", event => {
 
-    timeSearchEnabled = this.checked;
+    timeSearchEnabled = event.currentTarget.checked;
 
     localStorage.setItem(
       TIME_SEARCH_KEY,
@@ -1413,7 +1407,6 @@ if(timeSearchToggle){
     return;
   }
 
-
   /* ===== 当前语言独立存储 ===== */
 
   const isHant =
@@ -1424,11 +1417,9 @@ if(timeSearchToggle){
       ? "metab_search_history_hant"
       : "metab_search_history_cn";
 
-
   /* ===== 最大记录数量 ===== */
 
   const MAX_HISTORY = 100;
-
 
   /* ===== 时间格式化 ===== */
 
@@ -1438,7 +1429,7 @@ if(timeSearchToggle){
 
     const date = new Date(timestamp);
 
-    if(isNaN(date.getTime())) return "";
+    if(!Number.isFinite(date.getTime())) return "";
 
     const year = date.getFullYear();
     const month = date.getMonth() + 1;
@@ -1453,7 +1444,6 @@ if(timeSearchToggle){
     return `${year}年${month}月${day}日 ${hour}:${minute}`;
 
   }
-
 
   /* ===== 获取历史记录 ===== */
 
@@ -1496,7 +1486,6 @@ if(timeSearchToggle){
 
   }
 
-
   /* ===== 保存历史记录 ===== */
 
   function saveHistory(history){
@@ -1507,7 +1496,6 @@ if(timeSearchToggle){
     );
 
   }
-
 
   /* ===== 添加记录 ===== */
 
@@ -1521,14 +1509,12 @@ if(timeSearchToggle){
     let history =
       getHistory();
 
-
     /* 删除重复记录 */
 
     history =
       history.filter(
         item => item.text !== text
       );
-
 
     /* 最新记录放在最前 */
 
@@ -1540,17 +1526,14 @@ if(timeSearchToggle){
 
     });
 
-
     /* 限制数量 */
 
     history =
       history.slice(0, MAX_HISTORY);
 
-
     saveHistory(history);
 
   }
-
 
   /* ===== 删除单条记录 ===== */
 
@@ -1567,7 +1550,6 @@ if(timeSearchToggle){
 
   }
 
-
   /* ===== 清空全部记录 ===== */
 
   function clearHistory(){
@@ -1578,7 +1560,6 @@ if(timeSearchToggle){
 
   }
 
-
   /* ===== 渲染记录 ===== */
 
   function renderHistory(keyword = ""){
@@ -1586,10 +1567,8 @@ if(timeSearchToggle){
     const history =
       getHistory();
 
-
     const text =
       keyword.trim().toLowerCase();
-
 
 /* 根据开关决定是否同时检索时间 */
 
@@ -1615,9 +1594,7 @@ const filtered =
 
     : history;
 
-
     historyList.innerHTML = "";
-
 
     /* 没有记录 */
 
@@ -1631,19 +1608,15 @@ const filtered =
 
     }
 
-
     historyBox.classList.remove("empty");
 
-
     filtered.forEach(item => {
-
 
       const row =
         document.createElement("div");
 
       row.className =
         "history-item";
-
 
       /* ===== 左侧文字 ===== */
 
@@ -1652,7 +1625,6 @@ const filtered =
 
       textBox.className =
         "history-text";
-
 
       const icon =
         document.createElement("span");
@@ -1663,18 +1635,15 @@ const filtered =
       icon.textContent =
         "↻";
 
-
       const label =
         document.createElement("span");
 
       label.textContent =
         item.text;
 
-
       textBox.appendChild(icon);
 
       textBox.appendChild(label);
-
 
       /* ===== 右侧操作区域 ===== */
 
@@ -1683,7 +1652,6 @@ const filtered =
 
       actions.className =
         "history-actions";
-
 
       /* 记录时间 */
 
@@ -1695,7 +1663,6 @@ const filtered =
 
       time.textContent =
         formatHistoryTime(item.time);
-
 
       /* 删除按钮 */
 
@@ -1711,12 +1678,11 @@ const filtered =
       del.textContent =
         "×";
 
-
       del.addEventListener(
 
         "click",
 
-        function(e){
+        (e) =>{
 
           e.stopPropagation();
 
@@ -1726,11 +1692,9 @@ const filtered =
 
       );
 
-
       actions.appendChild(time);
 
       actions.appendChild(del);
-
 
       /* ===== 点击记录 → 直接跳转 ===== */
 
@@ -1738,7 +1702,7 @@ const filtered =
 
         "click",
 
-        function(){
+        () =>{
 
           input.value = item.text;
 
@@ -1750,21 +1714,17 @@ const filtered =
 
       );
 
-
       row.appendChild(textBox);
 
       row.appendChild(actions);
-
 
       historyList.appendChild(row);
 
     });
 
-
     historyBox.classList.add("show");
 
   }
-
 
   /* ===== 点击输入框 ===== */
 
@@ -1772,14 +1732,13 @@ const filtered =
 
     "focus",
 
-    function(){
+    () =>{
 
       renderHistory(input.value);
 
     }
 
   );
-
 
   /* ===== 输入时筛选 ===== */
 
@@ -1787,7 +1746,7 @@ const filtered =
 
     "input",
 
-    function(){
+    () =>{
 
       renderHistory(input.value);
 
@@ -1795,14 +1754,13 @@ const filtered =
 
   );
 
-
   /* ===== 点击外部关闭 ===== */
 
   document.addEventListener(
 
     "click",
 
-    function(e){
+    (e) =>{
 
       if(
         !historyBox.contains(e.target) &&
@@ -1817,10 +1775,9 @@ const filtered =
 
   );
 
-
 /* ===== 清空记录确认弹窗 ===== */
 
-clearHistoryBtn.addEventListener("click", function(){
+clearHistoryBtn.addEventListener("click", () =>{
   clearDialog.classList.remove("is-closing");
   clearDialog.hidden = false;
 });
@@ -1835,7 +1792,7 @@ function closeClearDialog(){
 
   clearDialog.classList.add("is-closing");
 
-  setTimeout(function(){
+  setTimeout(() =>{
 
     clearDialog.hidden = true;
     clearDialog.classList.remove("is-closing");
@@ -1845,20 +1802,20 @@ function closeClearDialog(){
 
 /* 取消按钮 */
 
-cancelClearBtn.addEventListener("click", function(){
+cancelClearBtn.addEventListener("click", () =>{
   closeClearDialog();
 });
 
 /* 点击遮罩关闭 */
 
 clearDialog.querySelector(".history-dialog-mask")
-  .addEventListener("click", function(){
+  .addEventListener("click", () =>{
     closeClearDialog();
   });
 
 /* 确认清空 */
 
-confirmClearBtn.addEventListener("click", function(){
+confirmClearBtn.addEventListener("click", () =>{
 
   clearHistory();
   closeClearDialog();
@@ -1867,7 +1824,7 @@ confirmClearBtn.addEventListener("click", function(){
 
 /* ESC 关闭 */
 
-document.addEventListener("keydown", function(e){
+document.addEventListener("keydown", (e) =>{
 
   if(e.key === "Escape" && !clearDialog.hidden){
     closeClearDialog();
@@ -1880,7 +1837,6 @@ document.addEventListener("keydown", function(e){
   window.saveSearchHistory =
     addHistory;
 
-
   /* ===== 页面加载时初始化 ===== */
 
   renderHistory();
@@ -1891,17 +1847,15 @@ document.addEventListener("keydown", function(e){
 
 })();
 
-
-
 /* ===== Edge 扩展兼容：HTML 事件绑定 ===== */
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", () => {
 
   /* 搜索按钮 */
-  var goBtn = document.getElementById("goBtn");
+  const goBtn = document.getElementById("goBtn");
 
   if (goBtn) {
-    goBtn.addEventListener("click", function () {
+    goBtn.addEventListener("click", () => {
       if (typeof handleInput === "function") {
         handleInput();
       }
@@ -1909,58 +1863,72 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   /* MeTab 介绍页 */
-  var profileBtn = document.getElementById("profileBtn");
+  const profileBtn = document.getElementById("profileBtn");
 
   if (profileBtn) {
-    profileBtn.addEventListener("click", function () {
+    profileBtn.addEventListener("click", () => {
       window.location.href = "profile.html";
     });
   }
 
 });
 
+// ------------------ 爱心点击效果 ------------------
+const colors = ['#e25555', '#ff69b4', '#ff9933', '#66ccff', '#9933ff', '#ff3399'];
+
+// 点击时生成一个爱心
+document.addEventListener("click", (e) => {
+    createHeart(e.clientX, e.clientY);
+});
+
+function createHeart(x, y) {
+  const heart = document.createElement("div");
+  heart.className = "heart";
+  heart.innerText = "❤";
+  heart.style.left = `${x}px`;
+  heart.style.top = `${y}px`;
+  heart.style.color = colors[Math.floor(Math.random() * colors.length)];
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 1000);
+}
+
 // ===== MeTab 新版本检测 =====
 
-(function () {
+(() => {
 
-  var CURRENT_VERSION = 'Ver.9.4.0';
+  const CURRENT_VERSION = 'Ver.9.4.3';
 
-  var API_URL =
+  const API_URL =
     'https://api.github.com/repos/iqo3333/MeTab/releases/latest';
 
-  var versionLink =
+  const versionLink =
     document.getElementById('versionLink');
 
-  var versionUpdate =
+  const versionUpdate =
     document.getElementById('versionUpdate');
 
   if (!versionLink || !versionUpdate) return;
 
-
-
   // 提取版本号
-  function parseVersion(version) {
-    return String(version)
-      .replace(/^Ver\./i, '')
-      .replace(/^v/i, '')
-      .split('.')
-      .map(function (item) {
-        return parseInt(item, 10) || 0;
-      });
-  }
+const parseVersion = version =>
+  String(version)
+    .replace(/^Ver\./i, '')
+    .replace(/^v/i, '')
+    .split('.')
+    .map(item => parseInt(item, 10) || 0);
 
   // 比较版本号
   function isNewerVersion(latest, current) {
 
-    var a = parseVersion(latest);
-    var b = parseVersion(current);
+    const a = parseVersion(latest);
+    const b = parseVersion(current);
 
-    var length = Math.max(a.length, b.length);
+    const length = Math.max(a.length, b.length);
 
-    for (var i = 0; i < length; i++) {
+    for (let i = 0; i < length; i++) {
 
-      var av = a[i] || 0;
-      var bv = b[i] || 0;
+      const av = a[i] || 0;
+      const bv = b[i] || 0;
 
       if (av > bv) return true;
       if (av < bv) return false;
@@ -1976,7 +1944,7 @@ document.addEventListener("DOMContentLoaded", function () {
       Accept: 'application/vnd.github+json'
     }
   })
-    .then(function (response) {
+    .then((response) => {
 
       if (!response.ok) {
         throw new Error('版本信息获取失败');
@@ -1985,11 +1953,11 @@ document.addEventListener("DOMContentLoaded", function () {
       return response.json();
 
     })
-    .then(function (release) {
+    .then((release) => {
 
       if (!release || !release.tag_name) return;
 
-      var latestVersion = release.tag_name;
+      const latestVersion = release.tag_name;
 
 // 发现更新
 if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
@@ -1997,7 +1965,7 @@ if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
   versionUpdate.hidden = false;
 
   versionUpdate.textContent =
-    '发现新版本 ' + latestVersion;
+    `发现新版本 ${latestVersion}`;
 
   // 新版本提示独立跳转
   versionUpdate.href =
@@ -2007,7 +1975,7 @@ if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
 }
 
     })
-.catch(function (error) {
+.catch((error) => {
 
   console.warn("MeTab 版本检测失败：", error);
 
@@ -2019,21 +1987,3 @@ if (isNewerVersion(latestVersion, CURRENT_VERSION)) {
 });
 
 })();
-// ------------------ 爱心点击效果 ------------------
-const colors = ['#e25555', '#ff69b4', '#ff9933', '#66ccff', '#9933ff', '#ff3399'];
-
-// 点击时生成一个爱心
-document.addEventListener("click", function(e) {
-    createHeart(e.clientX, e.clientY);
-});
-
-function createHeart(x, y) {
-  const heart = document.createElement("div");
-  heart.className = "heart";
-  heart.innerText = "❤";
-  heart.style.left = x + "px";
-  heart.style.top = y + "px";
-  heart.style.color = colors[Math.floor(Math.random() * colors.length)];
-  document.body.appendChild(heart);
-  setTimeout(() => heart.remove(), 1000);
-}

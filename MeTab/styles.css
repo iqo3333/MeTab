@@ -12,9 +12,6 @@ body {
     "Microsoft YaHei",
     "PingFang SC",
     sans-serif;
-
-  font-size: 18px;
-
   background: #000;
 }
 
@@ -56,17 +53,6 @@ button {
   min-height: var(--vh); /* 高度占满整个视窗 */
   background: url('your-background.jpg') no-repeat center center;
   background-size: cover;  /* 保证图片充满屏幕 */
-}
-
-/* 黑色遮罩层 */
-.overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0); /* 半透明遮罩层，深色遮罩效果 */
-  z-index: 1;
 }
 
 /* 内容区域 */
@@ -265,13 +251,6 @@ button {
 
 .history-delete {
   flex-shrink: 0;
-}
-
-.history-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .history-time-toggle {
@@ -640,16 +619,6 @@ overflow-x: hidden;
   z-index: 10;
 }
 
-/* 悬停放大 */
-.quick-item:hover {
-  transform: translateY(-3px) scale(1.05);
-}
-
-/* 点击缩小 */
-.quick-item:active {
-  transform: scale(0.94);
-}
-
 /* ===== 图标统一大小 ===== */
 .quick-icon {
 
@@ -877,8 +846,6 @@ overflow-x: hidden;
     background 0.3s ease,
     border-color 0.3s ease,
     box-shadow 0.3s ease;
-
-  will-change: transform;
 }
 
 /* ===== 悬停动画 ===== */
@@ -2065,7 +2032,11 @@ textarea {
 
   display: flex;
 
+  align-items: center;
+
   justify-content: center;
+
+  gap: 12px;
 
   padding: 5px 4px 2px;
 
@@ -2621,34 +2592,6 @@ textarea {
   }
 }
 /* 本地图片选择按钮 */
-.metab-file-picker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
-}
-
-.metab-file-picker label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 15px;
-  border-radius: 10px;
-  background: rgba(128, 128, 128, 0.1);
-  border: 1px solid rgba(128, 128, 128, 0.18);
-  color: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.metab-file-picker label:hover {
-  background: rgba(128, 128, 128, 0.18);
-}
-
-.metab-file-picker input {
-  display: none;
-}
 #metabShortcutFile {
   display: none !important;
 }
@@ -2947,24 +2890,6 @@ color: #ff453a;
 /* 隐藏 MeTab 介绍页入口 */
 .lang-wrapper {
   display: none !important;
-}
-/* ===== 壁纸库与壁纸选项分隔线 ===== */
-.bg-dropdown .bg-dropdown-divider {
-  height: 0;
-  padding: 0 !important;
-  margin: 4px 0;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
-  box-sizing: border-box;
-  pointer-events: none;
-}
-/* ===== 搜索引擎菜单分隔线 ===== */
-.engine-dropdown .engine-dropdown-divider {
-  height: 0;
-  padding: 0 !important;
-  margin: 4px 0;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
-  box-sizing: border-box;
-  pointer-events: none;
 }
 /* ------------------ 爱心动画 ------------------ */
 /* 防止爱心动画撑开页面滚动区域 */
