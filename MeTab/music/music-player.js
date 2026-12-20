@@ -399,14 +399,14 @@ function saveCachedOnlineAudio(url, blob) {
 // 获取歌曲的稳定标识
 function getSongOrderKey(song) {
   if (song.storageId) {
-    return 'local:' + song.storageId;
+    return `local:${song.storageId}`;
   }
 
-  return 'online:' + JSON.stringify([
+  return `online:${JSON.stringify([
     song.url,
     song.title,
     song.artist
-  ]);
+  ])}`;
 }
 
 
@@ -414,14 +414,14 @@ function getSongOrderKey(song) {
 
   function getSongOrderKey(song) {
     if (song.storageId) {
-      return 'local:' + song.storageId;
+      return `local:${song.storageId}`;
     }
 
-    return 'online:' + JSON.stringify([
+    return `online:${JSON.stringify([
       song.url || '',
       song.title || '',
       song.artist || ''
-    ]);
+    ])}`;
   }
 
   function saveSongOrder() {
@@ -673,7 +673,7 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
       const response = await fetch(cacheKey);
 
       if (!response.ok) {
-        throw new Error('HTTP ' + response.status);
+        throw new Error(`HTTP ${response.status}`);
       }
 
       const blob = await response.blob();
@@ -723,7 +723,7 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 
     if (!artwork) return;
 
-    getMediaArtworkUrl(artwork).then(function (mediaUrl) {
+    getMediaArtworkUrl(artwork).then(mediaUrl => {
       // 切歌或再次更新封面后，丢弃过期请求
       if (requestToken !== mediaArtworkRequestToken) return;
       if (!mediaUrl) return;
@@ -841,7 +841,7 @@ reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 
 // ===== 状态提示：最多显示 5 秒 =====
 
-var statusTimer = null;
+let statusTimer = null;
 
 function setStatus(message) {
   // 清除上一次计时
@@ -855,7 +855,7 @@ function setStatus(message) {
 
   // 5 秒后自动清除提示
   if (message) {
-    statusTimer = setTimeout(function () {
+    statusTimer = setTimeout(() => {
       status.textContent = '';
       status.classList.remove('is-visible');
       statusTimer = null;
@@ -873,81 +873,271 @@ function setStatus(message) {
   }
 
 
-  // ===== LRC 歌词解析 =====
-  function parseLyrics(text) {
-    if (typeof text !== 'string' || !text.trim()) {
-      return [];
+
+function parseLyrics(text) {
+  if (typeof text !== 'string' || !text.trim()) return [];
+
+  const sourceLines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/);
+
+  const offsetMatch = text.match(/^\s*\[offset\s*:\s*(-?\d+)\s*\]/im);
+  const offset = offsetMatch ? Number(offsetMatch[1]) / 1000 : 0;
+
+  const lines = [];
+
+  for (const sourceLine of sourceLines) {
+    // ===== QRC：行级时间戳 =====
+    const qrcMatch = sourceLine.match(
+      /^\s*\[(\d+),(\d+)\](.*)$/
+    );
+
+    if (qrcMatch) {
+      const lineTimeMs = Number(qrcMatch[1]);
+      const lineTime = lineTimeMs / 1000 + offset;
+      const lineDuration = Number(qrcMatch[2]) / 1000;
+      const content = qrcMatch[3];
+      const words = [];
+
+      // 统一创建逐字歌词对象
+      const addWord = (wordText, startMs, durationMs, flag = 0) => {
+        if (!wordText) return;
+
+        const start = Math.max(
+          0,
+          startMs / 1000 + offset
+        );
+
+        const duration = Math.max(
+          0,
+          durationMs / 1000
+        );
+
+        words.push({
+          text: wordText,
+          start,
+          end: start + duration,
+          duration,
+          flag
+        });
+      };
+
+      // ===== 格式一：尖括号时间标记 =====
+      // 支持：
+      // <时间,时长,标记>文字
+      // <时间,时长>文字
+      const anglePattern =
+        /<\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*>([^<]*)/g;
+
+      const angleMatches = [...content.matchAll(anglePattern)];
+
+      if (angleMatches.length) {
+        const firstTime = Number(angleMatches[0][1]);
+
+        // 自动判断逐字时间是相对时间还是绝对时间。
+        // 原有 QRC 通常从 0 开始，采用相对时间。
+        const isRelative = firstTime < lineTimeMs;
+
+        for (const match of angleMatches) {
+          const rawTime = Number(match[1]);
+          const duration = Number(match[2]);
+          const flag = Number(match[3] || 0);
+
+          const startMs = isRelative
+            ? lineTimeMs + rawTime
+            : rawTime;
+
+          addWord(
+            match[4],
+            startMs,
+            duration,
+            flag
+          );
+        }
+      }
+
+      // ===== 格式二：文字后置括号时间标记 =====
+      // 支持：
+      // 文字(时间,时长)
+      // 时间采用绝对毫秒时间。
+      else {
+        const markerPattern =
+          /\(\s*(\d+)\s*,\s*(\d+)\s*\)/g;
+
+        const markerMatches = [...content.matchAll(markerPattern)];
+
+        if (markerMatches.length) {
+          const firstTime = Number(markerMatches[0][1]);
+
+          // 兼容少数使用行内相对时间的括号变体。
+          const isRelative = firstTime < lineTimeMs;
+
+          let previousEnd = 0;
+
+          for (const match of markerMatches) {
+            const wordText = content.slice(
+              previousEnd,
+              match.index
+            );
+
+            const rawTime = Number(match[1]);
+            const duration = Number(match[2]);
+
+            const startMs = isRelative
+              ? lineTimeMs + rawTime
+              : rawTime;
+
+            addWord(
+              wordText,
+              startMs,
+              duration
+            );
+
+            previousEnd = match.index + match[0].length;
+          }
+        }
+      }
+
+      // 生成歌词文本
+      const lyricText = words.length
+        ? words.map(word => word.text).join('').trim()
+        : content.trim();
+
+      if (lyricText) {
+        lines.push({
+          time: Math.max(0, lineTime),
+          duration: lineDuration,
+          text: lyricText,
+          words: words.length ? words : null
+        });
+      }
+
+      continue;
     }
 
-    const lines = [];
-    let offset = 0;
+    // ===== LRC：保留原有整句同步能力 =====
+    const timestamps = [
+      ...sourceLine.matchAll(
+        /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g
+      )
+    ];
 
-    const sourceLines = text
-      .replace(/^\uFEFF/, '')
-      .split(/\r?\n/);
+    if (!timestamps.length) continue;
 
-    // 读取 LRC 时间偏移
-    for (const line of sourceLines) {
-      const match = line.match(/^\s*\[offset\s*:\s*(-?\d+)\s*\]/i);
+    const lyricText = sourceLine
+      .replace(
+        /\[(?:\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?|offset\s*:\s*-?\d+|(?:ti|ar|al|by|re|ve|length|la|tool)\s*:[^\]]*)\]/gi,
+        ''
+      )
+      .trim();
 
-      if (match) {
-        offset = Number(match[1]) || 0;
+    if (!lyricText) continue;
+
+    for (const match of timestamps) {
+      const minutes = Number(match[1]);
+      const seconds = Number(match[2]);
+      const fraction = match[3] || '';
+
+      const fractionSeconds = fraction
+        ? Number(`0.${fraction}`)
+        : 0;
+
+      const time = Math.max(
+        0,
+        minutes * 60 + seconds + fractionSeconds + offset
+      );
+
+      lines.push({
+        time,
+        text: lyricText,
+        words: null
+      });
+    }
+  }
+
+  return lines.sort((a, b) => a.time - b.time);
+}
+
+
+  // ===== 歌词：平滑切换与逐字同步 =====
+  let lastRenderedLyricIndex = null;
+  let lyricRenderInitialized = false;
+  let lyricAnimationTimer = null;
+  let lyricSyncFrame = null;
+  let lastActiveWordIndex = -1;
+  let lastWordLineIndex = -1;
+  let renderedLyricIndex = null;
+
+  function renderLyricLine(element, line) {
+    if (!line?.words?.length) {
+      element.textContent = line?.text || '';
+      element.classList.remove('has-word-timing');
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    line.words.forEach((word, index) => {
+      const span = document.createElement('span');
+      span.className = 'mp-lyric-word';
+      span.textContent = word.text;
+      span.dataset.wordIndex = String(index);
+      // 与普通 LRC 当前行保持一致的粗体字重。
+      span.style.setProperty('font-weight', '700', 'important');
+      fragment.append(span);
+    });
+
+    element.replaceChildren(fragment);
+    element.classList.add('has-word-timing');
+  }
+
+  function updateQrcLyricProgress(lineIndex, current) {
+    const line = lyricLines[lineIndex];
+    const element = $('.mp-lyric-current');
+
+    if (!line?.words?.length || !element.classList.contains('has-word-timing')) {
+      lastActiveWordIndex = -1;
+      lastWordLineIndex = lineIndex;
+      return;
+    }
+
+    const words = line.words;
+    let activeIndex = -1;
+
+    for (let i = 0; i < words.length; i++) {
+      if (current >= words[i].start) {
+        activeIndex = i;
+      } else {
         break;
       }
     }
 
-    for (const line of sourceLines) {
-      // 支持 [mm:ss]、[mm:ss.xx]、[mm:ss.xxx]
-      const timestamps = [
-        ...line.matchAll(
-          /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g
-        )
-      ];
+    if (lastWordLineIndex !== lineIndex || activeIndex !== lastActiveWordIndex) {
+      const spans = element.querySelectorAll('.mp-lyric-word');
 
-      if (!timestamps.length) continue;
+      spans.forEach((span, index) => {
+        span.style.removeProperty('--lyric-progress');
+        span.classList.toggle('is-complete', index < activeIndex);
+        span.classList.toggle('is-active', index === activeIndex);
+      });
 
-      // 去掉时间标签，保留歌词正文
-      const lyricText = line
-        .replace(
-          /\[(?:\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?|offset\s*:\s*-?\d+|(?:ti|ar|al|by|re|ve|length|la|tool)\s*:[^\]]*)\]/gi,
-          ''
-        )
-        .trim();
-
-      if (!lyricText) continue;
-
-      for (const match of timestamps) {
-        const minutes = Number(match[1]);
-        const seconds = Number(match[2]);
-        const fraction = match[3] || '';
-
-        // 将小数部分统一换算成秒
-        const fractionSeconds = fraction
-          ? Number(`0.${fraction}`)
-          : 0;
-
-        const time = Math.max(
-          0,
-          minutes * 60 +
-          seconds +
-          fractionSeconds +
-          offset / 1000
-        );
-
-        lines.push({
-          time,
-          text: lyricText
-        });
-      }
+      lastActiveWordIndex = activeIndex;
+      lastWordLineIndex = lineIndex;
     }
 
-    return lines.sort((a, b) => a.time - b.time);
-  }
+    if (activeIndex >= 0) {
+      const word = words[activeIndex];
+      const progress = word.duration > 0
+        ? Math.max(0, Math.min(1, (current - word.start) / word.duration))
+        : 1;
 
-  // ===== 歌词：平滑切换动画 =====
-  let lastRenderedLyricIndex = null;
-  let lyricRenderInitialized = false;
-  let lyricAnimationTimer = null;
+      const activeWord = element.querySelector(
+        `.mp-lyric-word[data-word-index="${activeIndex}"]`
+      );
+
+      activeWord?.style.setProperty('--lyric-progress', `${progress * 100}%`);
+    }
+  }
 
   function updateLyrics() {
     const current = Number.isFinite(audio.currentTime)
@@ -957,87 +1147,121 @@ function setStatus(message) {
     let index = -1;
 
     for (let i = 0; i < lyricLines.length; i++) {
-      if (lyricLines[i].time <= current + 0.15) {
+      const threshold = lyricLines[i].words?.length ? 0.015 : 0.15;
+
+      if (lyricLines[i].time <= current + threshold) {
         index = i;
       } else {
         break;
       }
     }
 
-    const prevText = index > 0
-      ? lyricLines[index - 1].text
-      : '';
-
-    const currentText = index >= 0
-      ? lyricLines[index].text
-      : lyricLines.length
-        ? '♪ ♪ ♪'
-        : '暂无歌词';
-
+    const prevText = index > 0 ? lyricLines[index - 1] : null;
+    const currentLine = index >= 0 ? lyricLines[index] : null;
     const nextText = index >= 0 && index < lyricLines.length - 1
-      ? lyricLines[index + 1].text
-      : '';
+      ? lyricLines[index + 1]
+      : null;
 
     const lyricsBox = $('.mp-lyrics');
     const prevElement = $('.mp-lyric-prev');
     const currentElement = $('.mp-lyric-current');
     const nextElement = $('.mp-lyric-next');
 
-    lyricsBox.classList.toggle(
-      'has-lyrics',
-      lyricLines.length > 0
-    );
+    lyricsBox.classList.toggle('has-lyrics', lyricLines.length > 0);
 
-    // 歌词没有变化时不重复触发动画
-    if (
-      lyricRenderInitialized &&
-      index === lastRenderedLyricIndex
-    ) {
+    // 即使整句没有变化，也持续更新当前 QRC 字词的填充进度。
+    if (index === lastRenderedLyricIndex && lyricRenderInitialized) {
+      if (renderedLyricIndex === index) {
+        updateQrcLyricProgress(index, current);
+      }
       return;
     }
 
     lastRenderedLyricIndex = index;
+    lastActiveWordIndex = -1;
+    lastWordLineIndex = index;
 
-    // 首次显示歌词时直接渲染，避免初始化闪烁
     if (!lyricRenderInitialized) {
       lyricRenderInitialized = true;
 
-      prevElement.textContent = prevText;
-      currentElement.textContent = currentText;
-      nextElement.textContent = nextText;
+      prevElement.textContent = prevText?.text || '';
+
+      if (currentLine) {
+        renderLyricLine(currentElement, currentLine);
+      } else {
+        currentElement.textContent = lyricLines.length ? '♪ ♪ ♪' : '暂无歌词';
+        currentElement.classList.remove('has-word-timing');
+      }
+
+      renderedLyricIndex = index;
+      nextElement.textContent = nextText?.text || '';
 
       lyricsBox.classList.remove('is-changing');
-
+      updateQrcLyricProgress(index, current);
       return;
     }
 
-    // 取消上一次尚未完成的动画，避免快速切换时发生冲突
     if (lyricAnimationTimer !== null) {
       clearTimeout(lyricAnimationTimer);
       lyricAnimationTimer = null;
     }
 
-    // 先淡出当前歌词
     lyricsBox.classList.add('is-changing');
 
-    // 等待淡出后再更新文字
     lyricAnimationTimer = setTimeout(() => {
-      prevElement.textContent = prevText;
-      currentElement.textContent = currentText;
-      nextElement.textContent = nextText;
+      prevElement.textContent = prevText?.text || '';
 
-      // 下一帧移除状态类，让歌词自然淡入
+      if (currentLine) {
+        renderLyricLine(currentElement, currentLine);
+      } else {
+        currentElement.textContent = lyricLines.length ? '♪ ♪ ♪' : '暂无歌词';
+        currentElement.classList.remove('has-word-timing');
+      }
+
+      renderedLyricIndex = index;
+      nextElement.textContent = nextText?.text || '';
+
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           lyricsBox.classList.remove('is-changing');
           lyricAnimationTimer = null;
+          updateQrcLyricProgress(index, audio.currentTime);
         });
       });
     }, 130);
   }
 
+  function startLyricSync() {
+    if (
+      lyricSyncFrame !== null ||
+      audio.paused ||
+      !lyricLines.some(line => line.words?.length)
+    ) return;
+
+    const sync = () => {
+      updateLyrics();
+
+      if (!audio.paused) {
+        lyricSyncFrame = requestAnimationFrame(sync);
+      } else {
+        lyricSyncFrame = null;
+      }
+    };
+
+    lyricSyncFrame = requestAnimationFrame(sync);
+  }
+
+  function stopLyricSync() {
+    if (lyricSyncFrame !== null) {
+      cancelAnimationFrame(lyricSyncFrame);
+      lyricSyncFrame = null;
+    }
+  }
+
   async function loadLyrics(song) {
     const token = ++lyricRequestToken;
+
+    stopLyricSync();
 
     if (lyricAnimationTimer !== null) {
       clearTimeout(lyricAnimationTimer);
@@ -1046,8 +1270,12 @@ function setStatus(message) {
 
     lyricRenderInitialized = false;
     lastRenderedLyricIndex = null;
+    lastActiveWordIndex = -1;
+    lastWordLineIndex = -1;
+    renderedLyricIndex = null;
 
     $('.mp-lyrics').classList.remove('is-changing');
+    $('.mp-lyric-current').classList.remove('has-word-timing');
 
     lyricLines = [];
 
@@ -1072,7 +1300,11 @@ function setStatus(message) {
       }
     }
 
-    if (token === lyricRequestToken) updateLyrics();
+    if (token === lyricRequestToken) {
+      updateLyrics();
+
+      if (!audio.paused) startLyricSync();
+    }
   }
 
   // ===== 封面缓存与获取 =====
@@ -1386,10 +1618,10 @@ function createDragGhost(state) {
   // 固定悬浮副本的位置和尺寸
   Object.assign(ghost.style, {
     position: 'fixed',
-    left: rect.left + 'px',
-    top: rect.top + 'px',
-    width: rect.width + 'px',
-    height: rect.height + 'px',
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
     boxSizing: 'border-box',
     margin: '0',
     zIndex: '99999',
@@ -1423,7 +1655,7 @@ function updateDragGhost(state) {
   if (!state.ghost) return;
 
   state.ghost.style.top =
-    (state.currentY - state.grabOffsetY) + 'px';
+    `${state.currentY - state.grabOffsetY}px`;
 }
 
 
@@ -2036,7 +2268,7 @@ function previousTrack() {
 
 const playlistToggle = $('.mp-list-toggle');
 
-playlistToggle.addEventListener('click', function () {
+playlistToggle.addEventListener('click', () => {
   const isCollapsed = playlist.classList.toggle('is-collapsed');
 
   playlistToggle.setAttribute(
@@ -2063,7 +2295,7 @@ $('.mp-order-reset').addEventListener('click', resetSongOrder);
 const lyricsBox = $('.mp-lyrics');
 const lyricsToggle = $('.mp-lyrics-toggle');
 
-lyricsToggle.addEventListener('click', function () {
+lyricsToggle.addEventListener('click', () => {
   const isCollapsed = lyricsBox.classList.contains('is-collapsed');
 
   // 清除上一次可能尚未结束的动画
@@ -2086,7 +2318,7 @@ lyricsToggle.addEventListener('click', function () {
 
     // 开始展开
     lyricsBox.style.transition = '';
-    lyricsBox.style.height = targetHeight + 'px';
+    lyricsBox.style.height = `${targetHeight}px`;
 
     lyricsToggle.textContent = '隐藏歌词';
     lyricsToggle.setAttribute('aria-expanded', 'true');
@@ -2095,7 +2327,7 @@ lyricsToggle.addEventListener('click', function () {
     // 收起：记录当前实际高度
     const currentHeight = lyricsBox.getBoundingClientRect().height;
 
-    lyricsBox.style.height = currentHeight + 'px';
+    lyricsBox.style.height = `${currentHeight}px`;
     lyricsBox.offsetHeight;
 
     // 开始收起
@@ -2109,7 +2341,7 @@ lyricsToggle.addEventListener('click', function () {
 });
 
 // 动画结束后处理高度
-lyricsBox.addEventListener('transitionend', function (event) {
+lyricsBox.addEventListener('transitionend', event => {
   if (
     event.target !== lyricsBox ||
     event.propertyName !== 'height'
@@ -2134,12 +2366,16 @@ lyricsBox.addEventListener('transitionend', function (event) {
   audio.addEventListener('play', () => {
     updatePlayButton();
     updateMediaPlaybackState();
+    startLyricSync();
   });
 
   audio.addEventListener('pause', () => {
     updatePlayButton();
     updateMediaPlaybackState();
+    stopLyricSync();
   });
+
+  audio.addEventListener('seeked', updateLyrics);
 
   audio.addEventListener('loadedmetadata', () => {
     $('.mp-duration').textContent = formatTime(audio.duration);
@@ -2171,7 +2407,10 @@ lyricsBox.addEventListener('transitionend', function (event) {
   });
 
   audio.addEventListener('ratechange', updateMediaPosition);
-  audio.addEventListener('ended', nextTrack);
+  audio.addEventListener('ended', () => {
+    stopLyricSync();
+    nextTrack();
+  });
 
   audio.addEventListener('error', () => {
     if (audio.src) {
