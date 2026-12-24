@@ -1,0 +1,44 @@
+name: Update Version Badge
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  update-version:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract version
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${TAG_NAME#Ver.}"
+
+          if [ "$VERSION" = "$TAG_NAME" ]; then
+            echo "Tag does not start with Ver."
+            exit 1
+          fi
+
+          echo "{\"version\":\"$VERSION\"}" > version.json
+
+      - name: Commit version.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add version.json
+
+          if git diff --cached --quiet; then
+            echo "Version unchanged."
+            exit 0
+          fi
+
+          git commit -m "chore: update version badge"
+          git push
