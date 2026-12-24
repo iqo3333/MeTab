@@ -1,6 +1,6 @@
 # MeTab - 简约美观，专注高效！
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fiqo3333%2FMeTab%2Fmain%2Fversion.json&query=%24.version&label=Version&color=07C160)](https://github.com/iqo3333/MeTab/releases/latest)
+[![Version](https://img.shields.io/badge/dynamic/json?label=Version&query=%24.version&color=07C160&url=https%3A%2F%2Fraw.githubusercontent.com%2Fiqo3333%2FMeTab%2Fmain%2Fversion.json)](https://github.com/iqo3333/MeTab/releases/latest)
 [![Platform](https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Firefox-4285F4?logo=googlechrome)](#兼容性)
 [![Technology](https://img.shields.io/badge/Technology-HTML%20%7C%20CSS%20%7C%20JavaScript-F7DF1E)](https://github.com/iqo3333/MeTab)
 [![License](https://img.shields.io/badge/License-Custom%20Non--Commercial-8957E5)](LICENSE)
