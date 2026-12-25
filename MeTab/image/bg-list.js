@@ -30,6 +30,10 @@ window.addEventListener("DOMContentLoaded", () => {
         MeTab•未来沙漠
       </div>
 
+      <div data-bg="image/MeTab-新年.png">
+        MeTab•新年
+      </div>
+
       <div data-bg="image/冰公主.png">
         鬼刀•冰公主
       </div>

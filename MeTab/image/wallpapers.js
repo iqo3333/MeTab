@@ -125,6 +125,16 @@ window.WALLPAPERS = [
     "src": "MeTab-未来沙漠.png"
   },
   {
+    "name": "MeTab•新年",
+    "type": ["静态", "官方"],
+    "src": "MeTab-新年.png"
+  },
+  {
+    "name": "节日•农历春节",
+    "type": ["静态", "官方"],
+    "src": "新年快乐.png"
+  },
+  {
     "name": "鬼刀•冰公主",
     "type": ["静态", "动漫"],
     "src": "冰公主.png"

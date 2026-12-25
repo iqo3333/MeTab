@@ -146,7 +146,7 @@ function setupVideoPreviews() {
     video.src = video.dataset.src;
 
     // 获取视频第一帧
-    video.addEventListener("loadedmetadata", function () {
+    video.addEventListener("loadedmetadata", () => {
       if (video.duration > 0.1) {
         video.currentTime = 0.1;
       }
