@@ -69,7 +69,7 @@ MeTab 基于现代 Web 技术开发，并持续优化不同浏览器及设备上
   <br>
   <sub>简约美观，专注高效。</sub>
   <br><br>
-  © 2026 MeTab · Created by 林澈
+  © 2027 MeTab · Created by 林澈
 </p>
 
 <p align="center">
