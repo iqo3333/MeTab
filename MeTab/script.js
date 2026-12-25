@@ -1896,7 +1896,7 @@ function createHeart(x, y) {
 
 (() => {
 
-  const CURRENT_VERSION = 'Ver.9.4.3';
+  const CURRENT_VERSION = 'Ver.9.4.4';
 
   const API_URL =
     'https://api.github.com/repos/iqo3333/MeTab/releases/latest';
