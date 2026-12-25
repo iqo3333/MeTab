@@ -53,7 +53,7 @@ async function getAccurateNetworkTime() {
             parseTime
         ),
         () => fetchTimeWithCompensation(
-            "https://timeapi.io/api/Time/current/zone?timeZone=Asia/Shanghai",
+            "https://time2.iqo3333.cn",
             parseTime
         )
     ];
