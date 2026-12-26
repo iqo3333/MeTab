@@ -1,0 +1,795 @@
+/* ===== MeTab 新春红金节日氛围 ===== */
+.metab-newyear-decor {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+    color: #f7d99a;
+    --newyear-red: #a92c32;
+    --newyear-deep-red: #702027;
+    --newyear-gold: #f4d18a;
+    --newyear-light-gold: #ffe8b5;
+}
+
+.metab-newyear-greeting {
+    position: absolute;
+    top: 17px;
+    left: 50%;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: calc(100vw - 150px);
+    transform: translateX(-50%);
+    padding: 8px 17px;
+    border: 1px solid rgba(244, 209, 138, .34);
+    border-radius: 999px;
+    background: linear-gradient(110deg, rgba(91, 28, 31, .30), rgba(122, 70, 38, .20), rgba(91, 28, 31, .30));
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
+    box-shadow: 0 4px 22px rgba(65, 24, 20, .10), inset 0 1px rgba(255, 232, 181, .12);
+    white-space: nowrap;
+    animation: metabNewYearFadeIn .8s ease both;
+}
+
+.metab-newyear-title {
+    color: var(--newyear-light-gold);
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: .14em;
+    text-shadow: 0 1px 10px rgba(245, 190, 95, .38);
+}
+
+.metab-newyear-subtitle {
+    color: rgba(255, 236, 204, .82);
+    font-size: 11px;
+    letter-spacing: .045em;
+}
+
+.metab-newyear-greeting-mark {
+    color: rgba(255, 218, 145, .86);
+    font-size: 10px;
+}
+
+/* 顶部细金线与祥云纹 */
+.metab-newyear-top-ornament {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 13px;
+    width: min(460px, 56vw);
+    height: 42px;
+    transform: translateX(-50%);
+    opacity: .58;
+}
+
+.metab-newyear-top-line {
+    width: 25%;
+    height: 1px;
+    margin-top: 9px;
+    background: linear-gradient(90deg, transparent, rgba(226, 184, 107, .8), transparent);
+}
+
+.metab-newyear-top-diamond {
+    color: var(--newyear-gold);
+    font-size: 17px;
+    line-height: 20px;
+    text-shadow: 0 0 12px rgba(244, 209, 138, .5);
+}
+
+.metab-newyear-cloud {
+    color: rgba(226, 184, 107, .75);
+    font-size: 28px;
+    line-height: 25px;
+}
+
+.metab-newyear-cloud-right { transform: scaleX(-1); }
+
+/* 两侧装饰区域 */
+.metab-newyear-side {
+    position: absolute;
+    top: 0;
+    width: 104px;
+    height: 245px;
+    opacity: .88;
+    transform-origin: 50% 0;
+}
+
+.metab-newyear-side-left { left: clamp(14px, 4.5vw, 72px); }
+.metab-newyear-side-right { right: clamp(14px, 4.5vw, 72px); transform: scaleX(-1); }
+
+.metab-newyear-lantern {
+    position: absolute;
+    transform-origin: 50% 0;
+    animation: metabNewYearSwing 5.2s ease-in-out infinite;
+}
+
+.metab-newyear-lantern::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 20px;
+    background: linear-gradient(rgba(244, 209, 138, .15), #d8ad67);
+}
+
+.metab-newyear-lantern::after {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: 50%;
+    width: 34px;
+    height: 48px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(255, 224, 164, .82);
+    border-radius: 13px / 11px;
+    background:
+        linear-gradient(90deg, transparent 9%, rgba(255, 224, 164, .28) 13%, transparent 19%, transparent 81%, rgba(255, 224, 164, .28) 87%, transparent 91%),
+        radial-gradient(ellipse at 50% 38%, #e36a50 0%, #b52e35 62%, #782027 100%);
+    box-shadow: 0 0 19px rgba(214, 75, 58, .24), inset 0 0 10px rgba(255, 220, 154, .18), 0 3px 8px rgba(67, 18, 19, .12);
+}
+
+.metab-newyear-lantern span {
+    position: absolute;
+    top: 68px;
+    left: 50%;
+    width: 4px;
+    height: 16px;
+    transform: translateX(-50%);
+    background: linear-gradient(#f2d18f, #bd8748);
+    box-shadow: 0 14px 0 -1px #d5a65f;
+}
+
+.metab-newyear-lantern-large { top: 0; left: 27px; }
+.metab-newyear-lantern-small { top: 72px; left: 78px; transform: scale(.68); animation-delay: -2.1s; }
+.metab-newyear-lantern-small::before { height: 15px; }
+
+.metab-newyear-spring .metab-newyear-lantern::after {
+    background:
+        linear-gradient(90deg, transparent 9%, rgba(255, 224, 164, .3) 13%, transparent 19%, transparent 81%, rgba(255, 224, 164, .3) 87%, transparent 91%),
+        radial-gradient(ellipse at 50% 38%, #ed7650 0%, #c12b31 62%, #811c25 100%);
+}
+
+.metab-newyear-tassel {
+    position: absolute;
+    top: 130px;
+    left: 42px;
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(#dcb66f, rgba(220, 182, 111, .05));
+    transform: rotate(4deg);
+    opacity: .8;
+}
+
+.metab-newyear-tassel::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -5px;
+    width: 11px;
+    height: 17px;
+    border-radius: 2px 2px 7px 7px;
+    background: repeating-linear-gradient(90deg, #c99a56 0 1px, transparent 1px 3px);
+}
+
+/* 梅花枝：使用轻量字符装饰，不依赖图片资源 */
+.metab-newyear-branch {
+    position: absolute;
+    top: 174px;
+    left: 0;
+    width: 100px;
+    height: 65px;
+    color: rgba(231, 190, 125, .82);
+    transform: rotate(-17deg);
+}
+
+.metab-newyear-branch::before {
+    content: "";
+    position: absolute;
+    top: 27px;
+    left: 8px;
+    width: 85px;
+    height: 1px;
+    transform: rotate(-17deg);
+    background: linear-gradient(90deg, transparent, rgba(151, 91, 55, .55), rgba(222, 181, 117, .8), transparent);
+}
+
+.metab-newyear-branch i {
+    position: absolute;
+    font-size: 17px;
+    font-style: normal;
+    text-shadow: 0 0 9px rgba(240, 197, 132, .25);
+}
+
+.metab-newyear-branch i:nth-child(1) { top: 4px; left: 18px; color: #e8c38b; }
+.metab-newyear-branch i:nth-child(2) { top: 25px; left: 47px; font-size: 11px; }
+.metab-newyear-branch i:nth-child(3) { top: 37px; left: 68px; color: #e8c38b; }
+.metab-newyear-branch i:nth-child(4) { top: 0; left: 78px; font-size: 13px; color: #e8c38b; }
+.metab-newyear-side-right .metab-newyear-branch { transform: scaleX(-1) rotate(-17deg); }
+
+/* 金色微光 */
+.metab-newyear-sparkles {
+    position: absolute;
+    inset: 0;
+    opacity: .30;
+    background-image:
+        radial-gradient(circle, rgba(255, 224, 160, .95) 0 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(255, 224, 160, .72) 0 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(220, 174, 103, .65) 0 .8px, transparent 1.6px);
+    background-size: 137px 151px, 211px 193px, 283px 227px;
+    background-position: 17px 29px, 83px 71px, 41px 109px;
+    animation: metabNewYearTwinkle 7s ease-in-out infinite alternate;
+}
+
+/* 少量花瓣缓慢飘落 */
+.metab-newyear-petals { position: absolute; inset: 0; overflow: hidden; }
+.metab-newyear-petals i {
+    position: absolute;
+    top: -25px;
+    color: rgba(226, 169, 139, .62);
+    font-size: 13px;
+    font-style: normal;
+    animation: metabNewYearPetalFall 13s linear infinite;
+}
+.metab-newyear-petals i:nth-child(1) { left: 12%; animation-delay: -2s; }
+.metab-newyear-petals i:nth-child(2) { left: 27%; font-size: 9px; animation-delay: -9s; }
+.metab-newyear-petals i:nth-child(3) { left: 43%; animation-delay: -5s; }
+.metab-newyear-petals i:nth-child(4) { left: 61%; font-size: 8px; animation-delay: -11s; }
+.metab-newyear-petals i:nth-child(5) { left: 74%; animation-delay: -7s; }
+.metab-newyear-petals i:nth-child(6) { left: 88%; font-size: 10px; animation-delay: -3s; }
+.metab-newyear-petals i:nth-child(7) { left: 95%; animation-delay: -12s; }
+.metab-newyear-petals i:nth-child(8) { left: 5%; font-size: 8px; animation-delay: -8s; }
+
+/* 底部呼应纹饰 */
+.metab-newyear-bottom-ornament {
+    position: absolute;
+    right: 0;
+    bottom: 13px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    color: rgba(220, 180, 112, .48);
+    font-size: 18px;
+    text-shadow: 0 0 12px rgba(220, 180, 112, .18);
+}
+.metab-newyear-bottom-ornament span:last-child { transform: scaleX(-1); }
+.metab-newyear-bottom-ornament i { font-size: 9px; font-style: normal; }
+
+@keyframes metabNewYearSwing {
+    0%, 100% { rotate: 3deg; }
+    50% { rotate: -3deg; }
+}
+@keyframes metabNewYearTwinkle {
+    from { opacity: .12; }
+    to { opacity: .38; }
+}
+@keyframes metabNewYearFadeIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+@keyframes metabNewYearPetalFall {
+    0% { translate: 0 -3vh; rotate: 0deg; opacity: 0; }
+    12% { opacity: .75; }
+    88% { opacity: .55; }
+    100% { translate: 34px 108vh; rotate: 220deg; opacity: 0; }
+}
+
+@media (max-width: 700px) {
+    .metab-newyear-greeting {
+        top: 12px;
+        gap: 6px;
+        max-width: calc(100vw - 112px);
+        padding: 7px 11px;
+    }
+    .metab-newyear-title { font-size: 11px; letter-spacing: .08em; }
+    .metab-newyear-subtitle { font-size: 9px; letter-spacing: 0; }
+    .metab-newyear-side { transform: scale(.78); transform-origin: top left; }
+    .metab-newyear-side-left { left: 2px; }
+    .metab-newyear-side-right { right: 2px; transform: scale(.78) scaleX(-1); transform-origin: top right; }
+    .metab-newyear-top-ornament { width: 52vw; opacity: .42; }
+    .metab-newyear-bottom-ornament { bottom: 7px; font-size: 14px; }
+}
+
+@media (max-width: 420px) {
+    .metab-newyear-greeting { gap: 5px; padding: 6px 9px; }
+    .metab-newyear-subtitle { max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
+    .metab-newyear-side { opacity: .72; transform: scale(.62); }
+    .metab-newyear-side-right { transform: scale(.62) scaleX(-1); }
+    .metab-newyear-petals i:nth-child(2n) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .metab-newyear-lantern,
+    .metab-newyear-sparkles,
+    .metab-newyear-greeting,
+    .metab-newyear-petals i {
+        animation: none !important;
+    }
+}
+/* ===== 新春氛围：页面边缘延伸装饰 ===== */
+
+/* 两侧延伸的金色装饰线 */
+.metab-newyear-side::after {
+    content: "";
+    position: absolute;
+    top: 245px;
+    left: 50%;
+    width: 1px;
+    height: min(36vh, 300px);
+    background: linear-gradient(
+        to bottom,
+        rgba(220, 180, 112, .48),
+        rgba(220, 180, 112, .18) 55%,
+        transparent
+    );
+}
+
+/* 侧边花纹 */
+.metab-newyear-side::before {
+    content: "✧";
+    position: absolute;
+    top: 285px;
+    left: 50%;
+    color: rgba(226, 184, 107, .55);
+    font-size: 15px;
+    text-shadow:
+        0 42px 0 rgba(226, 184, 107, .4),
+        0 84px 0 rgba(226, 184, 107, .32),
+        0 126px 0 rgba(226, 184, 107, .24);
+}
+
+/* 左右下方增加花枝 */
+.metab-newyear-side .metab-newyear-branch {
+    top: 330px;
+    opacity: .8;
+    transform: rotate(12deg) scale(1.05);
+}
+
+.metab-newyear-side-right .metab-newyear-branch {
+    transform: scaleX(-1) rotate(12deg) scale(1.05);
+}
+
+/* 增加第二组花朵装饰 */
+.metab-newyear-side .metab-newyear-branch::after {
+    content: "✿";
+    position: absolute;
+    top: 35px;
+    left: 24px;
+    color: #e8c38b;
+    font-size: 12px;
+}
+
+/* 底部装饰渐隐，避免遮挡内容 */
+.metab-newyear-bottom-ornament {
+    width: 100%;
+    padding: 0 12px;
+    box-sizing: border-box;
+    opacity: .85;
+    text-align: center;
+    letter-spacing: .12em;
+    text-shadow: 0 0 14px rgba(220, 180, 112, .25);
+}
+
+/* 页面下方淡金色氛围 */
+.metab-newyear-decor::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 110px;
+    background: linear-gradient(
+        to top,
+        rgba(169, 44, 50, .045),
+        transparent
+    );
+}
+
+/* 手机端调整 */
+@media (max-width: 700px) {
+    .metab-newyear-side::after {
+        height: 25vh;
+    }
+
+    .metab-newyear-side::before {
+        top: 270px;
+    }
+
+    .metab-newyear-side .metab-newyear-branch {
+        top: 310px;
+    }
+
+    .metab-newyear-bottom-ornament {
+        letter-spacing: .04em;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 420px) {
+    .metab-newyear-side::after {
+        height: 20vh;
+    }
+
+    .metab-newyear-bottom-ornament {
+        font-size: 9px;
+        gap: 7px;
+    }
+}
+/* ===== 新春两侧装饰优化：不影响灯笼 ===== */
+
+/* 两侧竖向金色装饰线 */
+.metab-newyear-side::after {
+    left: 10px;
+    width: 1px;
+    opacity: .7;
+}
+
+/* 竖线旁的星形纹饰 */
+.metab-newyear-side::before {
+    left: 10px;
+    color: rgba(226, 184, 107, .65);
+}
+
+/* 梅花枝整体向屏幕边缘移动 */
+.metab-newyear-side .metab-newyear-branch {
+    left: -35px;
+}
+
+/* 增加梅花枝的层次 */
+.metab-newyear-side .metab-newyear-branch i {
+    text-shadow:
+        0 0 8px rgba(240, 197, 132, .3),
+        0 0 18px rgba(240, 197, 132, .12);
+}
+
+/* 额外增加几处小型金色花纹 */
+.metab-newyear-side .metab-newyear-branch::after {
+    content: "✧";
+    position: absolute;
+    top: 12px;
+    left: 90px;
+    color: rgba(244, 209, 138, .8);
+    font-size: 13px;
+}
+
+/* ===== 手机端 ===== */
+@media (max-width: 700px) {
+    .metab-newyear-side .metab-newyear-branch {
+        left: -22px;
+    }
+
+    .metab-newyear-side::before,
+    .metab-newyear-side::after {
+        left: 8px;
+    }
+}
+
+@media (max-width: 420px) {
+    .metab-newyear-side .metab-newyear-branch {
+        left: -15px;
+    }
+
+    .metab-newyear-side {
+        opacity: .72;
+    }
+}
+/* ===== 新春底部装饰 ===== */
+
+/* 左右底部梅花纹饰 */
+.metab-newyear-bottom-ornament::before,
+.metab-newyear-bottom-ornament::after {
+    content: "✿  ❧  ✧";
+    position: absolute;
+    bottom: 30px;
+    color: rgba(226, 184, 107, .58);
+    font-size: 19px;
+    letter-spacing: 8px;
+    white-space: nowrap;
+    text-shadow: 0 0 12px rgba(244, 209, 138, .22);
+}
+
+.metab-newyear-bottom-ornament::before {
+    left: clamp(12px, 5vw, 75px);
+    transform: rotate(-12deg);
+}
+
+.metab-newyear-bottom-ornament::after {
+    right: clamp(12px, 5vw, 75px);
+    transform: scaleX(-1) rotate(-12deg);
+}
+
+/* 底部金色细线 */
+.metab-newyear-bottom-ornament {
+    bottom: 13px;
+    height: 28px;
+}
+
+.metab-newyear-bottom-ornament::selection {
+    background: transparent;
+}
+
+/* 底部两侧柔和氛围光 */
+.metab-newyear-decor::after {
+    height: 150px;
+    background:
+        radial-gradient(
+            ellipse at 0% 100%,
+            rgba(169, 44, 50, .10),
+            transparent 65%
+        ),
+        radial-gradient(
+            ellipse at 100% 100%,
+            rgba(169, 44, 50, .10),
+            transparent 65%
+        ),
+        linear-gradient(
+            to top,
+            rgba(220, 180, 112, .035),
+            transparent
+        );
+}
+
+/* 底部装饰文字 */
+.metab-newyear-bottom-ornament span:nth-child(3) {
+    color: rgba(244, 209, 138, .72);
+    font-size: 11px;
+    letter-spacing: .16em;
+}
+/* ===== 可交互新春灯笼 ===== */
+
+/* 允许点击灯笼，不影响其他装饰 */
+.metab-newyear-lantern {
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 灯笼交互过渡 */
+.metab-newyear-lantern::after {
+    transition:
+        filter .35s ease,
+        box-shadow .35s ease,
+        background .35s ease;
+}
+
+/* 点亮状态 */
+.metab-newyear-lantern.is-lit::after {
+    filter: brightness(1.4) saturate(1.2);
+    box-shadow:
+        0 0 12px rgba(255, 185, 91, .55),
+        0 0 28px rgba(255, 155, 65, .38),
+        0 0 55px rgba(255, 125, 45, .2),
+        inset 0 0 14px rgba(255, 235, 170, .42);
+}
+
+/* 灯笼点亮时的暖光 */
+.metab-newyear-lantern.is-lit::before {
+    box-shadow: 0 0 12px rgba(255, 205, 125, .8);
+}
+
+/* 点击反馈 */
+.metab-newyear-lantern:active {
+    scale: .94;
+}
+
+/* 键盘焦点 */
+.metab-newyear-lantern:focus-visible {
+    outline: 2px solid rgba(255, 220, 155, .85);
+    outline-offset: 5px;
+    border-radius: 12px;
+}
+
+/* 点亮时轻微增强流苏光泽 */
+.metab-newyear-lantern.is-lit span {
+    filter: brightness(1.4);
+}
+
+/* 手机端点击体验 */
+@media (hover: none) {
+    .metab-newyear-lantern {
+        cursor: pointer;
+    }
+}
+/* ===== 新春灯笼交互修复 ===== */
+
+/* 为灯笼建立真实点击区域，不改变灯笼视觉位置 */
+.metab-newyear-lantern {
+    position: absolute;
+    width: 40px;
+    height: 85px;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 移除点击缩小效果 */
+.metab-newyear-lantern:active {
+    scale: 1 !important;
+    transform: none;
+}
+
+/* 灯笼点亮效果 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit::after {
+    filter: brightness(1.75) saturate(1.35);
+    box-shadow:
+        0 0 12px rgba(255, 215, 130, .9),
+        0 0 28px rgba(255, 174, 76, .75),
+        0 0 55px rgba(255, 132, 45, .45),
+        0 0 85px rgba(255, 110, 35, .25),
+        inset 0 0 15px rgba(255, 235, 180, .55);
+}
+
+/* 点亮时增加灯笼周围的暖色光晕 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit {
+    filter: drop-shadow(0 0 12px rgba(255, 174, 76, .65));
+}
+
+/* 点亮时流苏也产生微光 */
+.metab-newyear-lantern.is-lit span {
+    filter: brightness(1.8);
+}
+
+/* 键盘焦点 */
+.metab-newyear-lantern:focus-visible {
+    outline: 2px solid rgba(255, 220, 155, .85);
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+/* ===== 灯笼点击效果修正 ===== */
+
+/* 点击时不缩放、不抖动、不改变位置 */
+.metab-newyear-lantern:active,
+.metab-newyear-lantern-small:active,
+.metab-newyear-lantern-large:active {
+    scale: none !important;
+    animation-play-state: running !important;
+    filter: none !important;
+}
+
+/* 移除点击时的额外视觉反馈 */
+.metab-newyear-lantern {
+    -webkit-tap-highlight-color: transparent;
+    transition: none;
+}
+/* ===== 手机端右侧灯笼显示修复 ===== */
+@media (max-width: 700px) {
+
+    /* 右侧装饰容器：取消水平镜像 */
+    .metab-newyear-side-right {
+        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+
+        width: 120px !important;
+        height: 245px !important;
+
+        transform: scale(.78) !important;
+        transform-origin: top right !important;
+
+        visibility: visible !important;
+        opacity: .88 !important;
+        overflow: visible !important;
+    }
+
+    /* 右侧大灯笼 */
+    .metab-newyear-side-right .metab-newyear-lantern-large {
+        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 27px !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+
+    /* 右侧小灯笼 */
+    .metab-newyear-side-right .metab-newyear-lantern-small {
+        display: block !important;
+        position: absolute !important;
+        top: 72px !important;
+        left: 78px !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+}
+
+/* 小屏手机 */
+@media (max-width: 420px) {
+    .metab-newyear-side-right {
+        transform: scale(.62) !important;
+        transform-origin: top right !important;
+    }
+}
+@media (max-width: 700px) {
+    .metab-newyear-bottom-ornament::before,
+    .metab-newyear-bottom-ornament::after {
+        bottom: 34px;
+        font-size: 13px;
+        letter-spacing: 4px;
+    }
+
+    .metab-newyear-bottom-ornament::before {
+        left: 8px;
+    }
+
+    .metab-newyear-bottom-ornament::after {
+        right: 8px;
+    }
+
+    .metab-newyear-bottom-ornament span:nth-child(3) {
+        font-size: 9px;
+        letter-spacing: .06em;
+    }
+}
+
+@media (max-width: 420px) {
+    .metab-newyear-bottom-ornament::before,
+    .metab-newyear-bottom-ornament::after {
+        bottom: 38px;
+        font-size: 11px;
+    }
+
+    .metab-newyear-bottom-ornament span:nth-child(3) {
+        font-size: 8px;
+    }
+}
+/* ===== 新春灯笼点击与点亮效果 ===== */
+
+/* 点击时不缩放、不改变原有位置和大小 */
+.metab-newyear-lantern:active,
+.metab-newyear-lantern-small:active,
+.metab-newyear-lantern-large:active {
+    scale: none !important;
+    animation-play-state: running !important;
+}
+
+/* 点亮：保留红色光晕，降低刺眼程度 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit::after {
+    filter: brightness(1.22) saturate(1.12) !important;
+    box-shadow:
+        0 0 12px rgba(235, 125, 55, .48),
+        0 0 28px rgba(220, 95, 40, .32),
+        0 0 48px rgba(195, 75, 35, .20),
+        inset 0 0 13px rgba(255, 215, 155, .28) !important;
+}
+/* 挂绳微弱暖红色光效 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit::before {
+    box-shadow: 0 0 7px rgba(220, 75, 60, .4) !important;
+}
+
+/* 流苏轻微提亮 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit span {
+    filter: brightness(1.12) !important;
+}
+
+/* 不添加灯笼整体额外滤镜 */
+.metab-newyear-decor .metab-newyear-lantern.is-lit {
+    filter: none !important;
+}
+/* ===== 禁止灯笼点击缩放 ===== */
+.metab-newyear-decor .metab-newyear-lantern:active {
+    scale: none !important;
+    transform: none !important;
+    animation-play-state: running !important;
+}
+
+/* 小灯笼保持原有视觉尺寸，不响应点击缩放 */
+.metab-newyear-decor .metab-newyear-lantern-small:active {
+    transform: scale(.68) !important;
+}
